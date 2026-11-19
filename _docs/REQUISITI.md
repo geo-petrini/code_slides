@@ -125,7 +125,7 @@ Non è previsto alcun export video. L'export come file HTML autonomo scaricabile
 - **Template**: Jinja2.
 - **Frontend**: JS vanilla (ES modules) o htmx per le interazioni semplici; **niente framework SPA**.
 - **Librerie JS**: CodeMirror 6, Shiki, `shiki-magic-move`, SortableJS (drag & drop).
-- **Build JS**: ammesso solo un bundling minimo (es. esbuild o Vite) per impacchettare le dipendenze in `static/`. L'agent propone la scelta in M0 e attende conferma. Nessuna dipendenza da CDN a runtime.
+- **Build JS**: **deciso con l'umano: nessun bundler**. Le dipendenze frontend sono servite come ES modules da `static/`; nessuna dipendenza da CDN a runtime. In M0 va verificato che Shiki e CodeMirror funzionino senza bundling, incluso il caricamento lazy dei linguaggi.
 - **Test**: pytest, Playwright.
 
 Struttura suggerita:
@@ -204,10 +204,12 @@ REQUISITI.md
 | Audio | Solo upload e riproduzione. |
 | Tempi | Nessuna durata per slide né autoplay; solo indicatore di progressione e numero slide. |
 | Linguaggi | Slide multi-linguaggio; tutti quelli supportati da Shiki. |
+| Build JS | Nessun bundler: ES modules serviti da `static/`, zero CDN a runtime (da validare in M0). |
+| Credenziali autore | `AUTHOR_EMAIL` e `AUTHOR_PASSWORD` in `.env` (gitignorato), caricati con `python-dotenv`; `.env.example` e README documentati. Nessuna password come argomento CLI. |
 
 ### Assunzioni dell'agent (da confermare o correggere in M0/M1)
 1. **Il visitatore è anonimo** e accede tramite link pubblico, senza account. Se serve un login anche per i visitatori, va definito prima di M4.
-2. **Gli autori si creano da CLI**, senza registrazione pubblica.
+2. **Gli autori si creano da CLI** (`flask create-author`), senza registrazione pubblica; credenziali lette da `.env`.
 3. **Un'immagine e un audio al massimo per slide.**
 4. **Nessun export HTML autonomo scaricabile** nel perimetro iniziale; si valuta dopo M4.
 5. **Un solo tema Shiki per deck**, scelto dall'autore da un elenco ristretto.
