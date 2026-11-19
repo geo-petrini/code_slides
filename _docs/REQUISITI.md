@@ -1,0 +1,218 @@
+# Code Slides: requisiti e istruzioni per l'agent
+
+> Documento di riferimento per lo sviluppo in modalità **H3** (Human Agency Scale: partnership paritaria).
+> L'agent legge questo file all'inizio di ogni sessione e lo considera la fonte di verità. Se un punto è ambiguo o in conflitto con la realtà del codice, **si ferma e chiede**, non decide da solo.
+
+---
+
+## 1. Visione
+
+App web per costruire **deck di slide di codice**. Ogni slide contiene codice; passando da una slide alla successiva il sistema anima la differenza con l'effetto **Magic Move** (token che si spostano, compaiono, scompaiono).
+
+Ogni slide può avere: **titolo**, **commento scritto**, **un'immagine**, **un audio**.
+
+Due tipi di utente:
+
+- **Autore** (con login): crea, modifica e pubblica i deck.
+- **Visitatore**: accede in modalità *play* ai deck **pubblicati**, in sola lettura.
+
+**Fuori scopo (esplicito):** export MP4, autoplay temporizzato, altri tipi di animazione oltre al Magic Move (eventualmente in futuro, non prioritari).
+
+---
+
+## 2. Modello dati (Flask-SQLAlchemy, SQLite)
+
+I file stanno su filesystem (`instance/uploads/`), nel DB solo i metadati. Niente BLOB.
+
+**User**
+- `id`, `email` (unica), `password_hash`, `role` (`author`), `created_at`
+
+**Deck**
+- `id`, `owner_id` (FK User), `title`, `description`
+- `theme` (tema Shiki, es. `github-dark`)
+- `status` (`draft` | `published`), `slug` (unico, usato nell'URL pubblico)
+- `created_at`, `updated_at`
+
+**Slide**
+- `id`, `deck_id` (FK, cascade delete), `position` (intero, ordinamento)
+- `title`, `code` (testo), `language` (id linguaggio Shiki, **per singola slide**), `comment` (testo)
+- `created_at`, `updated_at`
+
+**Asset**
+- `id`, `slide_id` (FK, cascade delete), `kind` (`image` | `audio`)
+- `path`, `mime`, `size_bytes`, `original_name`
+- Vincolo: **al massimo un'immagine e un audio per slide**.
+
+Migrazioni con Flask-Migrate (Alembic). Alla cancellazione di slide/deck i file orfani vanno rimossi dal filesystem.
+
+---
+
+## 3. Requisiti funzionali
+
+### 3.1 Autenticazione
+- Login/logout dell'autore (Flask-Login, hash con Werkzeug, protezione CSRF).
+- Creazione degli autori tramite comando CLI (`flask create-author`); niente registrazione pubblica per ora.
+- Ogni autore vede e modifica **solo** i propri deck.
+
+### 3.2 Gestione deck e slide (area autore)
+- CRUD di deck e slide.
+- Riordino delle slide con drag & drop.
+- **Duplica slide** con un clic (caso d'uso principale: copia la precedente e modifica).
+- Autosave con indicatore di stato (salvato / in salvataggio / errore).
+- Pubblica / rimetti in bozza un deck.
+
+### 3.3 Editor
+- Layout a tre zone: miniature a sinistra, editor al centro, proprietà della slide a destra (titolo, linguaggio, commento, immagine, audio).
+- Editor di codice con syntax highlight (CodeMirror 6).
+- Selettore linguaggio per slide, con **tutti i linguaggi supportati da Shiki**.
+- Anteprima live della transizione dalla slide precedente a quella corrente.
+
+### 3.4 Animazione
+- **Magic Move** nativo tramite `shiki-magic-move`, tra slide consecutive.
+- Il codice animato è sempre testo vero (DOM), mai immagini.
+- Il cambio di linguaggio tra due slide consecutive deve funzionare (il diff è a livello di token).
+- Durata ed easing: valori di default fissi, configurabili solo se emerge l'esigenza.
+
+### 3.5 Allegati
+- **Immagine**: upload, anteprima, sostituzione, rimozione. Posizionamento fisso e semplice (da concordare in M3).
+- **Audio**: upload, player nell'editor e nel player pubblico (play/pausa, barra di avanzamento). **Solo upload**, niente registrazione dal browser.
+- **Commento**: testo semplice con Markdown minimale, mostrato come didascalia/note della slide.
+- Validazione server-side di tipo MIME, estensione e dimensione (limiti in 5).
+
+### 3.6 Player (visitatore e anteprima autore)
+- Navigazione **solo manuale**: frecce da tastiera, pulsanti avanti/indietro, swipe su mobile.
+- **Nessun avanzamento automatico**, nessuna durata per slide: l'audio non guida i tempi.
+- Indicatore di **progressione sul set di slide**: barra di avanzamento e numero slide (`3 / 12`).
+- L'audio della slide è avviabile dall'utente (play/pausa); al cambio slide si ferma.
+- Vista **testo in sola lettura** del codice della slide corrente (selezionabile, con pulsante "Copia codice"), così il copia/incolla resta possibile.
+- Mostra titolo, commento e immagine della slide.
+
+### 3.7 Pubblicazione e accesso visitatore
+- Un deck `published` è accessibile in play tramite URL pubblico `/play/<slug>`.
+- Un deck `draft` restituisce 404 ai non autori.
+- Gli asset di un deck pubblicato sono serviti ai visitatori; quelli di un deck in bozza solo all'autore.
+- Il visitatore non può modificare nulla e non vede l'area autore.
+
+---
+
+## 4. Output
+
+L'output è **il player HTML servito dal sito**, con:
+
+1. **Animazione Magic Move nativa** nel browser.
+2. **Testo del codice in sola lettura** sulla pagina (copia/incolla garantito).
+
+Non è previsto alcun export video. L'export come file HTML autonomo scaricabile **non è nel perimetro iniziale** (vedi punto 8).
+
+---
+
+## 5. Requisiti non funzionali
+
+- **Highlight coerente**: una sola libreria (Shiki) sia per l'editor/anteprima sia per il player. Stesso tema ovunque.
+- **Linguaggi**: tutti quelli di Shiki, con **caricamento lazy** della grammatica del linguaggio usato, per non pesare sul caricamento iniziale.
+- **Upload**: immagini png/jpg/webp fino a 5 MB; audio mp3/wav/ogg/webm fino a 20 MB. Nomi file generati dal server (UUID), mai fidarsi del nome originale.
+- **Sicurezza**: CSRF su tutte le POST, controllo di ownership su ogni risorsa, nessun path traversal, rendering del Markdown dei commenti con sanitizzazione (niente HTML grezzo non sicuro).
+- **Accessibilità**: navigazione completa da tastiera, contrasto adeguato nei temi, `aria-live` sul numero slide, rispetto di `prefers-reduced-motion` (animazione disattivata o ridotta).
+- **Prestazioni**: slide con codice fino a ~300 righe devono animare in modo fluido.
+- **Test**: pytest per backend (modelli, permessi, upload, pubblicazione); test end-to-end minimi con Playwright per il player.
+- **Responsive**: player usabile su mobile; editor ottimizzato per desktop.
+
+---
+
+## 6. Stack
+
+- **Backend**: Flask, Flask-SQLAlchemy, Flask-Migrate, Flask-Login, Flask-WTF (CSRF), SQLite.
+- **Template**: Jinja2.
+- **Frontend**: JS vanilla (ES modules) o htmx per le interazioni semplici; **niente framework SPA**.
+- **Librerie JS**: CodeMirror 6, Shiki, `shiki-magic-move`, SortableJS (drag & drop).
+- **Build JS**: ammesso solo un bundling minimo (es. esbuild o Vite) per impacchettare le dipendenze in `static/`. L'agent propone la scelta in M0 e attende conferma. Nessuna dipendenza da CDN a runtime.
+- **Test**: pytest, Playwright.
+
+Struttura suggerita:
+
+```
+app/
+  __init__.py        # app factory
+  models.py
+  auth/              # blueprint login
+  studio/            # blueprint area autore
+  play/              # blueprint area pubblica
+  uploads.py         # validazione e salvataggio file
+  templates/
+  static/
+frontend/            # sorgenti JS da bundlare
+migrations/
+tests/
+instance/            # db e uploads (fuori da git)
+REQUISITI.md
+```
+
+---
+
+## 7. Modalità di lavoro H3 per l'agent
+
+**Principio:** le decisioni di prodotto e di design sono dell'umano; implementazione e proposte tecniche sono dell'agent; ogni tappa è rivista da entrambi.
+
+### Regole
+1. **Prima di ogni milestone**: l'agent riassume cosa farà, propone i **criteri di accettazione** e attende l'ok.
+2. **Piccoli passi**: commit frequenti e atomici, con messaggi chiari.
+3. **Test insieme al codice**: ogni funzionalità arriva con i suoi test; i test devono passare prima di dichiarare completata una milestone.
+4. **Niente decisioni di prodotto in autonomia**: se emerge una scelta di UX, comportamento o ambito non coperta qui, l'agent **la sottopone con 2-3 opzioni e una raccomandazione**, poi attende.
+5. **Niente espansioni di ambito**: nessuna funzione non richiesta (es. durate, autoplay, MP4, altre animazioni).
+6. **Fine milestone**: demo eseguibile, elenco di cosa è stato fatto, cosa non è stato fatto, rischi e debito tecnico, e checklist di accettazione da far verificare all'umano.
+7. **Trasparenza sui dubbi**: se una libreria non si comporta come atteso, l'agent lo dice subito con evidenze, non lo aggira in silenzio.
+8. Questo documento va aggiornato quando cambiano le decisioni.
+
+### Milestone
+
+**M0, spike Magic Move (rischio maggiore)**
+- Pagina minimale con due snippet di codice e transizione animata tramite `shiki-magic-move`.
+- Verificare: cambio di linguaggio tra slide, snippet lunghi, caricamento lazy dei linguaggi, dimensione del bundle, `prefers-reduced-motion`.
+- Decidere con l'umano la strategia di build JS.
+- *Accettazione*: l'umano vede il risultato e conferma che la resa dell'animazione è soddisfacente.
+
+**M1, fondamenta e autenticazione**
+- App factory, modelli, migrazioni, login/logout, comando `create-author`, ownership.
+- *Accettazione*: un autore accede e non può toccare i deck altrui (test).
+
+**M2, CRUD deck/slide ed editor**
+- Elenco deck, editor a tre zone, CodeMirror con selettore linguaggio, autosave, riordino, duplica slide.
+- *Accettazione*: si costruisce un deck di 10 slide con linguaggi diversi senza perdere dati.
+
+**M3, anteprima animata e allegati**
+- Anteprima live della transizione nell'editor; titolo, commento, upload immagine e audio con player.
+- *Accettazione*: allegati persistenti, validati e rimossi correttamente (file inclusi).
+
+**M4, pubblicazione e player visitatore**
+- Stato draft/published, URL `/play/<slug>`, player con Magic Move, vista testo in sola lettura con copia, barra di progressione e numero slide, audio.
+- *Accettazione*: un visitatore anonimo guarda un deck pubblicato, copia il codice, non accede a bozze né all'area autore.
+
+**M5, rifinitura**
+- Accessibilità, responsive, gestione errori, test end-to-end, README di avvio e deploy.
+- *Accettazione*: checklist di sezione 5 soddisfatta.
+
+---
+
+## 8. Decisioni
+
+### Chiuse
+| Tema | Decisione |
+|---|---|
+| Output | Player HTML con Magic Move nativo + testo del codice in sola lettura. Niente MP4. |
+| Utenti | Autore con login; visitatore per il play dei contenuti pubblicati. |
+| Animazione | Solo Magic Move per ora. |
+| Audio | Solo upload e riproduzione. |
+| Tempi | Nessuna durata per slide né autoplay; solo indicatore di progressione e numero slide. |
+| Linguaggi | Slide multi-linguaggio; tutti quelli supportati da Shiki. |
+
+### Assunzioni dell'agent (da confermare o correggere in M0/M1)
+1. **Il visitatore è anonimo** e accede tramite link pubblico, senza account. Se serve un login anche per i visitatori, va definito prima di M4.
+2. **Gli autori si creano da CLI**, senza registrazione pubblica.
+3. **Un'immagine e un audio al massimo per slide.**
+4. **Nessun export HTML autonomo scaricabile** nel perimetro iniziale; si valuta dopo M4.
+5. **Un solo tema Shiki per deck**, scelto dall'autore da un elenco ristretto.
+
+### Ancora aperte
+- Posizionamento dell'immagine nel player (sopra, a lato, sfondo): da decidere in M3 con un prototipo.
+- Elenco ristretto dei temi disponibili.
+- Strategia di deploy (locale, VPS, container).
