@@ -1,0 +1,25 @@
+# Ambiente e dipendenze
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Configurazione locale (segreti)
+.env
+
+# Dati applicativi (DB SQLite e upload)
+instance/
+
+# Copertura e build
+.coverage
+htmlcov/
+dist/
+build/
+
+# Editor / OS
+.DS_Store
+*.swp
