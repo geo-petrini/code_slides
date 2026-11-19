@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ deck.title }} · Studio{% endblock %}
+{% block content %}
+<h1>{{ deck.title }}</h1>
+<p class="muted">Stato: {{ deck.status }} · Tema: {{ deck.theme }}</p>
+{% if deck.description %}<p>{{ deck.description }}</p>{% endif %}
+<p class="muted">L'editor di slide arriva in M2.</p>
+{% endblock %}

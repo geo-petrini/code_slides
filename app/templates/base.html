@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Code Slides{% endblock %}</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+    body { margin: 0 auto; max-width: 60rem; padding: 1rem; line-height: 1.5; }
+    nav { display: flex; gap: 1rem; align-items: center; padding-bottom: 1rem; border-bottom: 1px solid #8886; }
+    nav .spacer { flex: 1; }
+    .flash { padding: .6rem .8rem; margin: .5rem 0; border-left: 4px solid #888; background: #8882; }
+    .flash.error { border-color: #e06060; }
+    .flash.info { border-color: #6090e0; }
+    label { display: block; margin: .75rem 0 .25rem; }
+    input[type=email], input[type=password] { padding: .5rem; min-width: 18rem; }
+    button, .button { padding: .5rem .9rem; cursor: pointer; }
+    .muted { color: #888; }
+  </style>
+</head>
+<body>
+  <nav aria-label="Navigazione principale">
+    <a href="{{ url_for('play.home') }}">Code Slides</a>
+    {% if current_user.is_authenticated %}
+      <a href="{{ url_for('studio.index') }}">Studio</a>
+      <span class="spacer"></span>
+      <span class="muted">{{ current_user.email }}</span>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Esci</button>
+      </form>
+    {% else %}
+      <span class="spacer"></span>
+      <a href="{{ url_for('auth.login') }}">Accedi</a>
+    {% endif %}
+  </nav>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="flash {{ category }}" role="status">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Accedi · Code Slides{% endblock %}
+{% block content %}
+<h1>Accedi</h1>
+<form method="post">
+  {{ form.hidden_tag() }}
+  <div>
+    {{ form.email.label }}
+    {{ form.email(type="email", autocomplete="username") }}
+    {% for error in form.email.errors %}<p class="flash error">{{ error }}</p>{% endfor %}
+  </div>
+  <div>
+    {{ form.password.label }}
+    {{ form.password(autocomplete="current-password") }}
+    {% for error in form.password.errors %}<p class="flash error">{{ error }}</p>{% endfor %}
+  </div>
+  <p>{{ form.submit() }}</p>
+</form>
+{% endblock %}
