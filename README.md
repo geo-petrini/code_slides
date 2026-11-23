@@ -1,11 +1,10 @@
 # Code Slides
 
 App web per costruire deck di slide di codice con transizioni **Magic Move** tra
-slide consecutive. Stato attuale: **anteprima animata e allegati (M3)** — editor
-con CodeMirror 6, anteprima Shiki/Magic Move, temi chiaro/scuro, commento Markdown,
-upload immagine/audio, autosave, riordino e duplica slide. Pubblicazione, gallery
-dei deck pubblicati e player visitatore arrivano in M4 (vedi
-`_docs/REQUISITI.md`).
+slide consecutive. Stato attuale: **pubblicazione, gallery e player visitatore
+(M4)** — editor con CodeMirror 6, anteprima Shiki/Magic Move, temi chiaro/scuro,
+commento Markdown, upload immagine/audio, autosave, riordino e duplica slide,
+più la gallery dei deck pubblicati e il player anonimo con navigazione manuale.
 
 ## Avvio
 
@@ -62,8 +61,11 @@ flask run --debug
 
 - `/` — home pubblica
 - `/auth/login` — login autore
-- `/studio/` — elenco dei propri deck e creazione di un nuovo deck
+- `/studio/` — elenco dei propri deck, creazione e pubblicazione
 - `/studio/decks/<id>` — editor (miniature / codice+commento+allegati / anteprima)
+- `/studio/decks/<id>/status` — POST per pubblicare o tornare in bozza
+- `/play/` — gallery dei soli deck pubblicati
+- `/play/<slug>` — player visitatore (anonimo)
 
 L'editor carica CodeMirror 6, Shiki, `@shikijs/magic-move`, SortableJS, `marked`
 e `DOMPurify` come moduli ESM da esm.sh tramite un import map con versioni pinnate:
@@ -85,6 +87,15 @@ si può aprire a dimensione originale in un overlay modale; l'audio è riprodott
 nell'anteprima. Nella lista slide, 📎 indica allegati e 💬 un commento. Il comando
 `flask cleanup-assets` elimina eventuali file orfani dalla cartella upload.
 
+La pubblicazione avviene con il pulsante "Pubblica" nello studio (o nell'editor):
+lo slug non cambia, quindi i link pubblici restano stabili. La gallery mostra
+solo i deck `published`, con titolo, descrizione e link al player. Nel player il
+visitatore naviga con pulsanti, frecce o swipe, vede progressione e numero slide,
+può copiare il codice e riprodurre l'audio; non c'è autoplay né replay automatico,
+che restano esclusivi dell'anteprima dell'editor. Una bozza restituisce 404 a chi
+non è l'autore; lo stesso controllo vale per gli asset serviti da
+`/play/assets/<id>`.
+
 ### Test
 
 ```bash
@@ -104,13 +115,17 @@ app/
   cli.py           # flask create-author
   auth/            # login/logout
   studio/          # area autore: CRUD, autosave, allegati, riordino, duplica
-  play/            # area pubblica (placeholder player)
+  play/            # gallery, player e asset pubblici
   uploads.py       # validazione, salvataggio e cleanup degli allegati
   templates/
+    _importmap.html  # CDN pinnate condivise tra editor e player
     studio/        # elenco deck ed editor con anteprima
+    play/          # gallery e player visitatore
   static/
     editor.js      # CodeMirror, Magic Move, Markdown, upload, autosave
     editor.css     # layout editor, temi e anteprima
+    player.js      # Magic Move + navigazione manuale, copia e asset
+    player.css     # gallery, player, temi e delta animato
 tests/
 instance/          # DB SQLite e upload (fuori da git)
 ```
@@ -128,6 +143,9 @@ instance/          # DB SQLite e upload (fuori da git)
 - **Commento:** `marked` + `DOMPurify` con sanitizzazione senza attributi e link.
 - **Allegati:** upsert per slide, UUID sul disco, validazione estensione/MIME/magic
   bytes, limiti da `.env`; duplica slide copia i file, delete/sostituzione li rimuovono.
+- **Pubblicazione:** `draft`/`published` con slug immutabile; gallery limitata a
+  titolo, descrizione e link. Il player non ha replay né autoplay: anima solo al
+  cambio slide, come l'anteprima ma senza timer.
 - **Spike M0:** rinviato; validazione dell'animazione completata in M3.
 - **Credenziali autore:** file `.env` + `.env.example`, caricati con
   `python-dotenv`; password non passata argomento da riga di comando.

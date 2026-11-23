@@ -223,6 +223,10 @@ REQUISITI.md
 | Anteprima | `@shikijs/magic-move` serve i soli sotto moduli `/core` e `/renderer`; highlighter singleton con grammatiche lazy. |
 | Replay anteprima | Dopo 1s di inattività replay di `precedente → corrente`, Loop attivo di default. **Solo editor**: il player M4 resta senza autoplay. |
 | Gallery M4 | `/play/` mostra solo i deck `published` come cards con titolo, descrizione e link `/play/<slug>`; nessuna thumbnail, ricerca, filtro o paginazione. |
+| Pubblicazione | POST `/studio/decks/<id>/status` con `status` ammesso `draft`/`published`, CSRF e ownership; lo slug non cambia mai. |
+| Bozze in anteggio | L'autore può aprire le proprie bozze su `/play/<slug>` e `/play/assets/<id>`; per tutti gli altri sono 404. Stessa regola nelle due route. |
+| Player M4 | Navigazione manuale (pulsanti, frecce, swipe), copia del codice con fallback, progressione e numero slide. Nessun replay né autoplay: l'animazione avviene solo al cambio slide. |
+| Import map | Parziale condivisa `_importmap.html`, inclusa sia dall'editor sia dal player con le stesse versioni pinnate. |
 | Delta animato | Diff dei token con `syncTokenKeys`: move sui comuni, enter verdi, leave rossi. Durata 600ms. |
 | Reduced motion | **Cambio decisione su richiesta dell'umano**: non più rispettato nell'anteprima, l'animazione è sempre attiva. |
 | Commento renderizzato | Sotto il codice animato nel pannello di anteprima; la textarea resta sotto il codice in editor. |
