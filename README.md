@@ -68,12 +68,17 @@ L'editor carica CodeMirror 6, Shiki, `@shikijs/magic-move`, SortableJS, `marked`
 e `DOMPurify` come moduli ESM da esm.sh tramite un import map con versioni pinnate:
 **serve connessione**, non ci sono pacchetti JS da installare e nessun bundler.
 Il salvataggio è automatico (`PATCH /studio/slides/<id>`, `PATCH /studio/decks/<id>`)
-con indicatore di stato. L'anteprima anima la transizione dalla slide precedente
-alla corrente; dopo 1s di inattività ripete la transizione, in loop se l'opzione
-è attiva (default). Con `prefers-reduced-motion` il cambio è istantaneo.
+con indicatore di stato. CodeMirror evidenzia il codice con lo stesso tema del
+deck; Tab inserisce 4 spazi e Shift-Tab li rimuove. L'anteprima anima la
+transizione dalla slide precedente alla corrente; dopo 1s di inattività ripete la
+transizione, in loop se l'opzione è attiva (default). Con `prefers-reduced-motion`
+il cambio è istantaneo. I pannelli slide/editor/anteprima e la zona commento si
+ridimensionano trascinando i separatori (o con le frecce da tastiera).
 
 Gli allegati sono serviti da `/studio/assets/<id>` solo all'autore proprietario;
-una seconda immagine o un secondo audio sostituiscono il precedente. Il comando
+una seconda immagine o un secondo audio sostituiscono il precedente. L'immagine
+si può aprire a dimensione originale in un overlay modale; l'audio è riprodotto
+nell'anteprima. Nella lista slide, 📎 indica allegati e 💬 un commento. Il comando
 `flask cleanup-assets` elimina eventuali file orfani dalla cartella upload.
 
 ### Test
@@ -112,10 +117,10 @@ instance/          # DB SQLite e upload (fuori da git)
   Il codice dell'app sta in `static/` come ES modules.
 - **CDN:** dipendenze frontend via esm.sh con versioni pinnate in un import map;
   la demo richiede rete.
-- **Editor/rendering:** CodeMirror 6 per modificare, Shiki per anteprima/player;
-  temi `github-dark`/`github-light` applicati a entrambi. Magic Move usa i sotto
-  moduli `/core` e `/renderer` di `@shikijs/magic-move` (vecchio nome:
-  `shiki-magic-move`).
+- **Editor/rendering:** CodeMirror 6 per modificare (legacy mode `mode/<nome>`
+  caricati da esm.sh), Shiki per anteprima/player; temi `github-dark`/`github-light`
+  applicati a entrambi. Magic Move usa i sotto moduli `/core` e `/renderer` di
+  `@shikijs/magic-move` (vecchio nome: `shiki-magic-move`).
 - **Commento:** `marked` + `DOMPurify` con sanitizzazione senza attributi e link.
 - **Allegati:** upsert per slide, UUID sul disco, validazione estensione/MIME/magic
   bytes, limiti da `.env`; duplica slide copia i file, delete/sostituzione li rimuovono.

@@ -182,8 +182,12 @@ REQUISITI.md
 - Anteprima live della transizione nell'editor; titolo, commento Markdown, upload immagine e audio con player, selettore del tema.
 - Layout: titolo/descrizione del deck nella nav (autosave); titolo slide e linguaggio nella toolbar sopra il codice; commento e controlli allegati sotto il codice; anteprima nella colonna destra con selettore tema.
 - Animazione: al cambio slide si anima da `precedente` a `corrente`; dopo 1s di inattività parte un replay limitato a quella coppia, ripetuto se "Loop" è attivo (predefinito) ed eseguito una sola volta se disattivato. La slide selezionata non cambia. Con `prefers-reduced-motion` il cambio è istantaneo.
-- Immagine sotto il codice animato in anteprima e nel futuro player. Duplica slide copia anche gli allegati; sostituzione e cancellazione rimuovono i file dal disco.
-- *Accettazione*: allegati persistenti, validati, accessibili solo all'autore e rimossi correttamente (file inclusi); commento sanitizzato; tema coerente; replay e reduced-motion verificati.
+- Immagine sotto il codice animato in anteprima e nel futuro player, con pulsante per aprirla a dimensione originale in un overlay modale. L'audio della slide è nel pannello di anteprima, sotto l'immagine e sopra il selettore tema.
+- Layout ridimensionabile: separatori trascinabili (anche da tastiera) tra slide/editor/anteprima e tra codice/commento.
+- CodeMirror evidenzia il codice con lo stesso tema del deck; Tab inserisce 4 spazi (Shift-Tab li rimuove).
+- Nella lista slide, indicatore 📎 se ci sono allegati e 💬 se c'è un commento.
+- Duplica slide copia anche gli allegati; sostituzione e cancellazione rimuovono i file dal disco.
+- *Accettazione*: allegati persistenti, validati, accessibili solo all'autore e rimossi correttamente (file inclusi); commento sanitizzato; tema coerente; replay e reduced-motion verificati; anteprima aggiornata durante la digitazione.
 
 **M4, pubblicazione e player visitatore**
 - Stato draft/published, URL `/play/<slug>`, player con Magic Move, vista testo in sola lettura con copia, barra di progressione e numero slide, audio.
@@ -219,6 +223,11 @@ REQUISITI.md
 | Immagine | Sotto il codice animato, sia in anteprima sia nel player. |
 | Allegati | Upsert per `kind`: il secondo upload sostituisce il primo e cancella il vecchio file. Duplica slide copia gli allegati con nuovi UUID. |
 | Cleanup file | Cancellazione sincrona su delete/sostituzione + comando `flask cleanup-assets` per gli orfani pregressi; nessuno sweep automatico all'avvio. |
+| Ridimensionamento | Separatori trascinabili tra i tre pannelli e tra codice/commento; dimensioni salvate solo nella sessione, non persistenti. |
+| Editor codice | Evidenziazione CodeMirror con i legacy mode da esm.sh (`mode/<nome>`) e tema del deck; Tab = 4 spazi, Shift-Tab li rimuove. |
+| Anteprima tecnica | Il nodo dell'anteprima porta la classe `shiki-magic-move-container` (posizionamento e transizioni CSS); il replay usa la coda sequenziale per evitare sovrapposizioni. |
+| Immagine ingrandita | Pulsante "Ingrandisci immagine" → `<dialog>` modale con la stessa immagine; chiusura con pulsante, backdrop o Esc. |
+| Indicatori slide | 📎 per allegati, 💬 per commento nella lista delle slide. |
 | Credenziali autore | `AUTHOR_EMAIL` e `AUTHOR_PASSWORD` in `.env` (gitignorato), caricati con `python-dotenv`; `.env.example` e README documentati. Nessuna password come argomento CLI. |
 
 ### Assunzioni dell'agent (da confermare o correggere nelle milestone successive)
