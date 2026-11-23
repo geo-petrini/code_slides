@@ -144,8 +144,8 @@ body.is-resizing { user-select: none; }
 
 .slide-attachments { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; }
 .attachment { flex: 1 1 12rem; min-width: 0; }
-.attachment input[type=file] { width: 100%; font-size: .8rem; }
-.attachment-remove { padding: .2rem .4rem; margin-top: .2rem; }
+.attachment input[type=file] { font-size: .8rem; padding-top: .2rem; padding-bottom: .2rem;}
+.attachment-remove { padding: .2rem .2rem; font-size: .8rem;}
 
 .preview-pane { display: flex; flex-direction: column; min-width: 0; }
 .loop-toggle { display: flex; align-items: center; gap: .3rem; margin: 0; font-size: .85rem; }
