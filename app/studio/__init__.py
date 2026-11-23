@@ -1,15 +1,33 @@
-"""Area autore: solo i deck di proprietà dell'utente autenticato.
+"""Area autore: deck e slide di proprietà dell'utente autenticato.
 
-Il CRUD completo e l'editor arrivano in M2; qui c'è il controllo di
-ownership e una vista di sola lettura che lo rende verificabile.
+Il CRUD, l'editor a tre zone, l'autosave, il riordino e la duplica slide
+sono implementati qui in M2. Ogni risorsa è protetta dal controllo di
+ownership: un deck o una slide altrui restituisce sempre 404.
 """
 
-from flask import Blueprint, abort, render_template
+import re
+import unicodedata
+
+from flask import (
+    Blueprint,
+    abort,
+    flash,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
 from flask_login import current_user, login_required
 
-from ..models import Deck
+from ..extensions import db
+from ..models import Deck, Slide
 
 studio_bp = Blueprint("studio", __name__, url_prefix="/studio")
+
+_LANGUAGE_RE = re.compile(r"^[A-Za-z0-9_+.#-]{1,64}$")
+_JSON_FIELDS = ("title", "code", "language", "comment")
+_MAX_CODE_CHARS = 200_000
 
 
 def get_owned_deck(deck_id):
@@ -20,6 +38,94 @@ def get_owned_deck(deck_id):
     if deck is None:
         abort(404)
     return deck
+
+
+def get_owned_slide(slide_id):
+    """Restituisce la slide solo se il suo deck appartiene all'autore corrente."""
+    if not current_user.is_authenticated:
+        abort(404)
+    slide = (
+        Slide.query.join(Deck)
+        .filter(Slide.id == slide_id, Deck.owner_id == current_user.id)
+        .first()
+    )
+    if slide is None:
+        abort(404)
+    return slide
+
+
+def _json_body():
+    """Corpo JSON di una richiesta PATCH; {} se vuoto, 400 se non è un oggetto."""
+    data = request.get_json(silent=True)
+    if data is None:
+        return {}
+    if not isinstance(data, dict):
+        abort(400)
+    return data
+
+
+def _bad_request(message):
+    if request.path.startswith("/studio/api/") or request.is_json:
+        return jsonify(ok=False, error=message), 400
+    flash(message, "error")
+    return redirect(request.referrer or url_for("studio.index"))
+
+
+def _slugify(value):
+    """Slug ASCII semplice: Werkzeug 3 non espone più slugify."""
+    normalized = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode()
+    slug = re.sub(r"[^a-zA-Z0-9]+", "-", normalized.lower()).strip("-")
+    return slug or "deck"
+
+
+def _unique_slug(title):
+    base = _slugify(title)[:200] or "deck"
+    candidate = base
+    counter = 2
+    while Deck.query.filter_by(slug=candidate).first() is not None:
+        suffix = f"-{counter}"
+        candidate = f"{base[: 255 - len(suffix)]}{suffix}"
+        counter += 1
+    return candidate
+
+
+def _clean_text(value, field):
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise ValueError(f"{field} deve essere una stringa")
+    value = value.strip() if field in ("title", "language") else value
+    if field == "title" and len(value) > 255:
+        raise ValueError("Il titolo è troppo lungo")
+    if field == "language":
+        if not value or not _LANGUAGE_RE.fullmatch(value):
+            raise ValueError("Linguaggio non valido")
+    if field == "code" and len(value) > _MAX_CODE_CHARS:
+        raise ValueError("Il codice è troppo lungo")
+    return value
+
+
+def _apply_slide_fields(slide, data):
+    """Applica i campi ammessi a una slide; solleva ValueError se non validi."""
+    updates = {key: _clean_text(data[key], key) for key in _JSON_FIELDS if key in data}
+    for key, value in updates.items():
+        setattr(slide, key, value)
+    return updates
+
+
+def _slide_payload(slide):
+    return {
+        "id": slide.id,
+        "position": slide.position,
+        "title": slide.title,
+        "code": slide.code,
+        "language": slide.language,
+        "comment": slide.comment,
+    }
+
+
+def _slides_payload(deck):
+    return {"slides": [_slide_payload(slide) for slide in deck.slides]}
 
 
 @studio_bp.route("/")
@@ -33,8 +139,153 @@ def index():
     return render_template("studio/index.html", decks=decks)
 
 
+@studio_bp.route("/decks", methods=["POST"])
+@login_required
+def create_deck():
+    title = request.form.get("title", "").strip()
+    if not title or len(title) > 255:
+        return _bad_request("Inserisci un titolo per il deck.")
+    deck = Deck(
+        owner_id=current_user.id,
+        title=title,
+        description=request.form.get("description", "").strip(),
+        slug=_unique_slug(title),
+    )
+    db.session.add(deck)
+    db.session.commit()
+    flash("Deck creato.", "info")
+    return redirect(url_for("studio.deck_detail", deck_id=deck.id))
+
+
 @studio_bp.route("/decks/<int:deck_id>")
 @login_required
 def deck_detail(deck_id):
     deck = get_owned_deck(deck_id)
-    return render_template("studio/deck.html", deck=deck)
+    return render_template(
+        "studio/deck.html",
+        deck=deck,
+        slides_payload=_slides_payload(deck)["slides"],
+    )
+
+
+@studio_bp.route("/decks/<int:deck_id>", methods=["PATCH"])
+@login_required
+def update_deck(deck_id):
+    deck = get_owned_deck(deck_id)
+    data = _json_body()
+    try:
+        if "title" in data:
+            title = _clean_text(data["title"], "title")
+            if not title:
+                raise ValueError("Il titolo non può essere vuoto")
+            deck.title = title
+        if "description" in data:
+            deck.description = _clean_text(data["description"], "description")
+    except ValueError as exc:
+        return _bad_request(str(exc))
+    db.session.commit()
+    # Lo slug è immutabile: i link pubblici non devono cambiare.
+    return jsonify(ok=True, id=deck.id, title=deck.title, slug=deck.slug)
+
+
+@studio_bp.route("/decks/<int:deck_id>/delete", methods=["POST"])
+@login_required
+def delete_deck(deck_id):
+    deck = get_owned_deck(deck_id)
+    db.session.delete(deck)
+    db.session.commit()
+    flash("Deck eliminato.", "info")
+    return redirect(url_for("studio.index"))
+
+
+@studio_bp.route("/decks/<int:deck_id>/slides")
+@login_required
+def list_slides(deck_id):
+    deck = get_owned_deck(deck_id)
+    return jsonify(_slides_payload(deck))
+
+
+@studio_bp.route("/decks/<int:deck_id>/slides", methods=["POST"])
+@login_required
+def create_slide(deck_id):
+    deck = get_owned_deck(deck_id)
+    position = max((slide.position for slide in deck.slides), default=0) + 1
+    slide = Slide(deck_id=deck.id, position=position)
+    if "language" in _json_body():
+        try:
+            slide.language = _clean_text(request.get_json()["language"], "language")
+        except ValueError as exc:
+            return _bad_request(str(exc))
+    db.session.add(slide)
+    db.session.commit()
+    return jsonify(ok=True, **_slide_payload(slide)), 201
+
+
+@studio_bp.route("/decks/<int:deck_id>/slides/reorder", methods=["PATCH"])
+@login_required
+def reorder_slides(deck_id):
+    deck = get_owned_deck(deck_id)
+    data = _json_body()
+    ids = data.get("ids")
+    if not isinstance(ids, list) or not all(isinstance(i, int) for i in ids):
+        return _bad_request("Elenco slide non valido.")
+    current_ids = {slide.id for slide in deck.slides}
+    if len(ids) != len(current_ids) or set(ids) != current_ids:
+        return _bad_request("L'ordine deve includere tutte le slide del deck.")
+    by_id = {slide.id: slide for slide in deck.slides}
+    for position, slide_id in enumerate(ids, start=1):
+        by_id[slide_id].position = position
+    db.session.commit()
+    return jsonify(ok=True, **_slides_payload(deck))
+
+
+@studio_bp.route("/slides/<int:slide_id>", methods=["PATCH"])
+@login_required
+def update_slide(slide_id):
+    slide = get_owned_slide(slide_id)
+    try:
+        updates = _apply_slide_fields(slide, _json_body())
+    except ValueError as exc:
+        return _bad_request(str(exc))
+    if not updates:
+        return jsonify(ok=True, **_slide_payload(slide))
+    db.session.commit()
+    return jsonify(ok=True, **_slide_payload(slide))
+
+
+@studio_bp.route("/slides/<int:slide_id>/duplicate", methods=["POST"])
+@login_required
+def duplicate_slide(slide_id):
+    original = get_owned_slide(slide_id)
+    deck = original.deck
+    Slide.query.filter(
+        Slide.deck_id == deck.id, Slide.position > original.position
+    ).update(
+        {Slide.position: Slide.position + 1}, synchronize_session=False
+    )
+    copy = Slide(
+        deck_id=deck.id,
+        position=original.position + 1,
+        title=original.title,
+        code=original.code,
+        language=original.language,
+        comment=original.comment,
+    )
+    db.session.add(copy)
+    db.session.commit()
+    return jsonify(ok=True, new_id=copy.id, **_slides_payload(deck)), 201
+
+
+@studio_bp.route("/slides/<int:slide_id>/delete", methods=["POST"])
+@login_required
+def delete_slide(slide_id):
+    slide = get_owned_slide(slide_id)
+    deck = slide.deck
+    db.session.delete(slide)
+    db.session.flush()
+    for position, remaining in enumerate(
+        sorted(deck.slides, key=lambda item: item.position), start=1
+    ):
+        remaining.position = position
+    db.session.commit()
+    return jsonify(ok=True, **_slides_payload(deck))
