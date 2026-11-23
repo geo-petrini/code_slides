@@ -1,0 +1,197 @@
+from app.extensions import db
+from app.models import Deck, Slide
+
+
+def login(client, email="a@example.com", password="password-a"):
+    return client.post(
+        "/auth/login", data={"email": email, "password": password}
+    )
+
+
+def new_slide(client, deck_id, **fields):
+    response = client.post(f"/studio/decks/{deck_id}/slides", json=fields)
+    assert response.status_code == 201
+    return response.get_json()
+
+
+def test_crea_deck_con_slug_univoco(client, author_a):
+    login(client)
+    for _ in range(2):
+        assert client.post("/studio/decks", data={"title": "Il mio deck"}).status_code == 302
+
+    decks = Deck.query.filter_by(owner_id=author_a.id).order_by(Deck.id).all()
+    assert [deck.slug for deck in decks] == ["il-mio-deck", "il-mio-deck-2"]
+    assert all(deck.status == "draft" for deck in decks)
+    assert all(deck.theme == "github-dark" for deck in decks)
+
+
+def test_indice_con_form_e_solo_deck_propri(client, deck_of_a):
+    login(client)
+    page = client.get("/studio/")
+
+    assert page.status_code == 200
+    assert b'action="/studio/decks"' in page.data
+    assert b"Deck di A" in page.data
+
+
+def test_editor_a_tre_zone_con_moduli_pinnati(client, deck_of_a):
+    login(client)
+    db.session.add(
+        Slide(deck_id=deck_of_a.id, position=1, title="Prima", code="print(1)")
+    )
+    db.session.commit()
+
+    page = client.get(f"/studio/decks/{deck_of_a.id}")
+
+    assert page.status_code == 200
+    assert b'id="slide-list"' in page.data
+    assert b'id="code-editor"' in page.data
+    assert b'id="slide-language-field"' in page.data
+    assert b"https://esm.sh/shiki@4.6.0" in page.data
+    assert b"https://esm.sh/codemirror@6.0.2" in page.data
+
+
+def test_aggiunta_e_autosave_slide(client, deck_of_a):
+    login(client)
+    slide = new_slide(client, deck_of_a.id)
+
+    response = client.patch(
+        f"/studio/slides/{slide['id']}",
+        json={
+            "title": "Calcolo",
+            "code": "def somma(a, b):\n    return a + b\n",
+            "language": "python",
+            "comment": "Somma due numeri",
+        },
+    )
+    assert response.status_code == 200
+
+    saved = db.session.get(Slide, slide["id"])
+    assert saved.title == "Calcolo"
+    assert saved.code == "def somma(a, b):\n    return a + b\n"
+    assert saved.language == "python"
+    assert saved.comment == "Somma due numeri"
+    assert saved.position == 1
+
+
+def test_duplica_slide_copia_campi_e_sposta_le_posizioni(client, deck_of_a):
+    login(client)
+    first = new_slide(client, deck_of_a.id)
+    second = new_slide(client, deck_of_a.id)
+    client.patch(
+        f"/studio/slides/{first['id']}",
+        json={"title": "Originale", "code": "x = 1", "language": "python", "comment": "nota"},
+    )
+
+    response = client.post(f"/studio/slides/{first['id']}/duplicate")
+    assert response.status_code == 201
+    payload = response.get_json()
+
+    assert payload["new_id"] != first["id"]
+    assert len(payload["slides"]) == 3
+    copy = next(item for item in payload["slides"] if item["id"] == payload["new_id"])
+    assert copy["position"] == 2
+    assert copy["title"] == "Originale"
+    assert copy["code"] == "x = 1"
+    assert copy["language"] == "python"
+    assert copy["comment"] == "nota"
+    assert next(item for item in payload["slides"] if item["id"] == second["id"])["position"] == 3
+
+
+def test_riordino_slide_persistente(client, deck_of_a):
+    login(client)
+    slides = [new_slide(client, deck_of_a.id) for _ in range(3)]
+    ids = [slide["id"] for slide in slides]
+
+    response = client.patch(
+        f"/studio/decks/{deck_of_a.id}/slides/reorder",
+        json={"ids": list(reversed(ids))},
+    )
+    assert response.status_code == 200
+
+    deck = db.session.get(Deck, deck_of_a.id)
+    assert [slide.id for slide in deck.slides] == list(reversed(ids))
+    assert [slide.position for slide in deck.slides] == [1, 2, 3]
+
+
+def test_cancellazione_slide_ricompone_le_posizioni(client, deck_of_a):
+    login(client)
+    slides = [new_slide(client, deck_of_a.id) for _ in range(3)]
+    middle = slides[1]["id"]
+
+    response = client.post(f"/studio/slides/{middle}/delete")
+    assert response.status_code == 200
+
+    assert db.session.get(Slide, middle) is None
+    deck = db.session.get(Deck, deck_of_a.id)
+    assert [slide.id for slide in deck.slides] == [slides[0]["id"], slides[2]["id"]]
+    assert [slide.position for slide in deck.slides] == [1, 2]
+
+
+def test_patch_deck_non_cambia_slug(client, deck_of_a):
+    login(client)
+    slug_before = deck_of_a.slug
+
+    response = client.patch(
+        f"/studio/decks/{deck_of_a.id}",
+        json={"title": "Nuovo titolo", "description": "Nuova descrizione"},
+    )
+    assert response.status_code == 200
+    assert response.get_json()["slug"] == slug_before
+
+    deck = db.session.get(Deck, deck_of_a.id)
+    assert deck.title == "Nuovo titolo"
+    assert deck.description == "Nuova descrizione"
+    assert deck.slug == slug_before
+
+
+def test_deck_di_dieci_slide_con_linguaggi_diversi(client, deck_of_a):
+    login(client)
+    languages = [
+        "python", "javascript", "typescript", "html", "css",
+        "sql", "java", "rust", "go", "yaml",
+    ]
+    for index, language in enumerate(languages, start=1):
+        slide = new_slide(client, deck_of_a.id, language=language)
+        assert client.patch(
+            f"/studio/slides/{slide['id']}",
+            json={"title": f"Slide {index}", "code": f"// step {index}\n"},
+        ).status_code == 200
+
+    page = client.get(f"/studio/decks/{deck_of_a.id}")
+    assert page.status_code == 200
+    for index, language in enumerate(languages, start=1):
+        assert f"Slide {index}".encode() in page.data
+        assert language.encode() in page.data
+
+    deck = db.session.get(Deck, deck_of_a.id)
+    assert len(deck.slides) == 10
+    assert [slide.position for slide in deck.slides] == list(range(1, 11))
+    assert [slide.language for slide in deck.slides] == languages
+
+
+def test_ownership_su_tutti_gli_endpoint_slide(
+    client, author_a, deck_of_a, author_b
+):
+    slide = Slide(deck_id=deck_of_a.id, position=1, code="segreto")
+    db.session.add(slide)
+    db.session.commit()
+
+    login(client, "b@example.com", "password-b")
+    endpoints = [
+        ("PATCH", f"/studio/decks/{deck_of_a.id}", {"title": "furto"}),
+        ("POST", f"/studio/decks/{deck_of_a.id}/slides", {}),
+        ("PATCH", f"/studio/decks/{deck_of_a.id}/slides/reorder", {"ids": [slide.id]}),
+        ("PATCH", f"/studio/slides/{slide.id}", {"code": "furto"}),
+        ("POST", f"/studio/slides/{slide.id}/duplicate", None),
+        ("POST", f"/studio/slides/{slide.id}/delete", None),
+    ]
+    for method, url, payload in endpoints:
+        kwargs = {"json": payload} if payload is not None else {}
+        assert client.open(url, method=method, **kwargs).status_code == 404, url
+
+    assert client.get(f"/studio/decks/{deck_of_a.id}/slides").status_code == 404
+
+
+def test_csrf_su_patch_senza_token(csrf_client):
+    assert csrf_client.patch("/studio/slides/1", json={"code": "x"}).status_code == 400
