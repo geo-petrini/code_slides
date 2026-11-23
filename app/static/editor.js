@@ -1,6 +1,6 @@
 import { basicSetup } from "codemirror";
-import { Compartment, EditorState } from "@codemirror/state";
-import { EditorView } from "@codemirror/view";
+import { Compartment, EditorSelection, EditorState, Prec } from "@codemirror/state";
+import { EditorView, keymap } from "@codemirror/view";
 import {
   HighlightStyle,
   StreamLanguage,
@@ -30,6 +30,13 @@ const codeHost = document.getElementById("code-editor");
 const previewCodeEl = document.getElementById("preview-code");
 const previewImageEl = document.getElementById("preview-image");
 const previewImageWrap = document.getElementById("preview-image-wrap");
+const previewAudioWrap = document.getElementById("preview-audio-wrap");
+const imageZoom = document.getElementById("image-zoom");
+const imageModal = document.getElementById("image-modal");
+const imageModalImg = document.getElementById("image-modal-img");
+const imageModalClose = document.getElementById("image-modal-close");
+const commentsPane = document.querySelector(".slide-comments");
+const editorEl = document.querySelector(".editor");
 const loopToggle = document.getElementById("preview-loop");
 const imageField = document.getElementById("image-upload-field");
 const audioField = document.getElementById("audio-upload-field");
@@ -61,44 +68,43 @@ let purifyLib = null;
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// Mappa Shiki -> legacy mode di CodeMirror. I linguaggi non presenti qui
-// restano testo semplice in editor; Shiki li colora in anteprima/player.
+// Mappa Shiki -> legacy mode di CodeMirror. I percorsi devono essere `mode/<nome>`
+// e gli export devono essere quelli reali del pacchetto. I linguaggi non presenti
+// qui restano testo semplice in editor; Shiki li colora comunque in anteprima.
 const CODEMIRROR_MODES = {
-  python: ["python/python", "python"],
-  py: ["python/python", "python"],
-  javascript: ["javascript/javascript", "javascript"],
-  js: ["javascript/javascript", "javascript"],
-  jsx: ["javascript/javascript", "javascript"],
-  typescript: ["javascript/javascript", "typescript"],
-  ts: ["javascript/javascript", "typescript"],
-  tsx: ["javascript/javascript", "typescript"],
-  json: ["javascript/javascript", "json"],
-  jsonc: ["javascript/javascript", "json"],
-  html: ["xml/xml", "html"],
-  xml: ["xml/xml", "xml"],
-  css: ["css/css", "css"],
-  scss: ["css/css", "sCSS"],
-  less: ["css/css", "less"],
-  bash: ["shell/shell", "shell"],
-  sh: ["shell/shell", "shell"],
-  shell: ["shell/shell", "shell"],
-  sql: ["sql/sql", "standardSQL"],
-  java: ["clike/clike", "java"],
-  c: ["clike/clike", "c"],
-  cpp: ["clike/clike", "cpp"],
-  "c++": ["clike/clike", "cpp"],
-  csharp: ["clike/clike", "csharp"],
-  "c#": ["clike/clike", "csharp"],
-  kotlin: ["clike/clike", "kotlin"],
-  scala: ["clike/clike", "scala"],
-  go: ["go/go", "go"],
-  rust: ["rust/rust", "rust"],
-  yaml: ["yaml/yaml", "yaml"],
-  yml: ["yaml/yaml", "yaml"],
-  markdown: ["markdown/markdown", "markdown"],
-  md: ["markdown/markdown", "markdown"],
-  diff: ["diff/diff", "diff"],
-  dockerfile: ["dockerfile/dockerfile", "dockerfile"],
+  python: ["mode/python", "python"],
+  py: ["mode/python", "python"],
+  javascript: ["mode/javascript", "javascript"],
+  js: ["mode/javascript", "javascript"],
+  jsx: ["mode/javascript", "javascript"],
+  typescript: ["mode/javascript", "typescript"],
+  ts: ["mode/javascript", "typescript"],
+  tsx: ["mode/javascript", "typescript"],
+  json: ["mode/javascript", "json"],
+  jsonc: ["mode/javascript", "json"],
+  html: ["mode/xml", "html"],
+  xml: ["mode/xml", "xml"],
+  css: ["mode/css", "css"],
+  scss: ["mode/css", "sCSS"],
+  less: ["mode/css", "less"],
+  bash: ["mode/shell", "shell"],
+  sh: ["mode/shell", "shell"],
+  shell: ["mode/shell", "shell"],
+  sql: ["mode/sql", "standardSQL"],
+  java: ["mode/clike", "java"],
+  c: ["mode/clike", "c"],
+  cpp: ["mode/clike", "cpp"],
+  "c++": ["mode/clike", "cpp"],
+  csharp: ["mode/clike", "csharp"],
+  "c#": ["mode/clike", "csharp"],
+  kotlin: ["mode/clike", "kotlin"],
+  scala: ["mode/clike", "scala"],
+  go: ["mode/go", "go"],
+  rust: ["mode/rust", "rust"],
+  yaml: ["mode/yaml", "yaml"],
+  yml: ["mode/yaml", "yaml"],
+  diff: ["mode/diff", "diff"],
+  dockerfile: ["mode/dockerfile", "dockerFile"],
 };
 
 const FALLBACK_LANGUAGES = [
@@ -186,7 +192,9 @@ const githubDarkHighlight = HighlightStyle.define([
   { tag: [tags.string, tags.special(tags.string)], color: "#a5d6ff" },
   { tag: [tags.comment, tags.lineComment, tags.blockComment], color: "#8b949e", fontStyle: "italic" },
   { tag: [tags.number, tags.bool, tags.null], color: "#79c0ff" },
-  { tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], color: "#d2a8ff" },
+  { tag: [tags.function(tags.variableName), tags.function(tags.propertyName),
+          tags.definition(tags.variableName), tags.meta], color: "#d2a8ff" },
+  { tag: [tags.standard(tags.variableName)], color: "#79c0ff" },
   { tag: [tags.typeName, tags.className, tags.namespace], color: "#ffa657" },
   { tag: [tags.propertyName, tags.attributeName], color: "#79c0ff" },
   { tag: [tags.operator, tags.punctuation], color: "#c9d1d9" },
@@ -213,7 +221,9 @@ const githubLightHighlight = HighlightStyle.define([
   { tag: [tags.string, tags.special(tags.string)], color: "#0a3069" },
   { tag: [tags.comment, tags.lineComment, tags.blockComment], color: "#6e7781", fontStyle: "italic" },
   { tag: [tags.number, tags.bool, tags.null], color: "#0550ae" },
-  { tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], color: "#8250df" },
+  { tag: [tags.function(tags.variableName), tags.function(tags.propertyName),
+          tags.definition(tags.variableName), tags.meta], color: "#8250df" },
+  { tag: [tags.standard(tags.variableName)], color: "#0550ae" },
   { tag: [tags.typeName, tags.className, tags.namespace], color: "#953800" },
   { tag: [tags.propertyName, tags.attributeName], color: "#0550ae" },
   { tag: [tags.operator, tags.punctuation], color: "#24292f" },
@@ -235,11 +245,44 @@ function applyTheme(theme) {
 
 document.body.dataset.theme = deckTheme;
 
+// Tab inserisce sempre 4 spazi (anche con selezione); Shift-Tab ne rimuove fino a 4.
+// Viene messo a priorità massima per battere le keymap di basicSetup.
+const spacesKeymap = Prec.highest(
+  keymap.of([
+    {
+      key: "Tab",
+      run: (view) => {
+        view.dispatch(
+          view.state.changeByRange((range) => ({
+            changes: { from: range.from, to: range.to, insert: "    " },
+            range: EditorSelection.cursor(range.from + 4),
+          })),
+        );
+        return true;
+      },
+    },
+    {
+      key: "Shift-Tab",
+      run: (view) => {
+        const changes = [];
+        for (const range of view.state.selection.ranges) {
+          const line = view.state.doc.lineAt(range.from);
+          const spaces = /^ {1,4}/.exec(line.text)?.[0].length || 0;
+          if (spaces) changes.push({ from: line.from, to: line.from + spaces, insert: "" });
+        }
+        if (changes.length) view.dispatch({ changes });
+        return true;
+      },
+    },
+  ]),
+);
+
 const view = new EditorView({
   parent: codeHost,
   state: EditorState.create({
     doc: activeId ? slides.find((slide) => slide.id === activeId).code : "",
     extensions: [
+      spacesKeymap,
       basicSetup,
       themeCompartment.of(editorTheme(deckTheme)),
       languageCompartment.of([]),
@@ -275,19 +318,28 @@ function escapeHtml(value) {
 function renderList() {
   listEl.innerHTML = slides
     .map(
-      (slide) => `
+      (slide) => {
+        const hasAssets = (slide.assets || []).length > 0;
+        const hasComment = !!(slide.comment || "").trim();
+        const badges = [
+          hasAssets ? '<span class="badge badge-attach" role="img" title="Allegati" aria-label="Allegati">📎</span>' : "",
+          hasComment ? '<span class="badge badge-comment" role="img" title="Commento" aria-label="Commento">💬</span>' : "",
+        ].join("");
+        return `
         <li class="slide-item${slide.id === activeId ? " is-active" : ""}"
             data-slide-id="${slide.id}" data-position="${slide.position}">
           <span class="slide-handle" aria-hidden="true">⋮⋮</span>
           <button type="button" class="slide-select" data-slide-id="${slide.id}">
             <span class="slide-number">${slide.position}</span>
             <span class="slide-name">${escapeHtml(slide.title || "Senza titolo")}</span>
+            <span class="slide-badges">${badges}</span>
           </button>
           <button type="button" class="slide-duplicate" data-slide-id="${slide.id}"
                   title="Duplica slide" aria-label="Duplica slide">⧉</button>
           <button type="button" class="slide-delete" data-slide-id="${slide.id}"
                   title="Elimina slide" aria-label="Elimina slide">✕</button>
-        </li>`,
+        </li>`;
+      },
     )
     .join("");
   emptyNote.hidden = slides.length > 0;
@@ -309,13 +361,20 @@ function assetFor(kind) {
 function renderAttachments() {
   const image = assetFor("image");
   previewImageWrap.hidden = !image;
-  if (image) previewImageEl.src = image.url;
-  else previewImageEl.removeAttribute("src");
+  imageZoom.hidden = !image;
+  if (image) {
+    previewImageEl.src = image.url;
+    imageModalImg.src = image.url;
+  } else {
+    previewImageEl.removeAttribute("src");
+    imageModalImg.removeAttribute("src");
+    if (imageModal.open) imageModal.close();
+  }
   imageRemove.hidden = !image;
 
   const audio = assetFor("audio");
   audioRemove.hidden = !audio;
-  audioEl.hidden = !audio;
+  previewAudioWrap.hidden = !audio;
   if (audio) {
     const absolute = new URL(audio.url, location.href).href;
     if (audioEl.src !== absolute) audioEl.src = audio.url;
@@ -324,6 +383,7 @@ function renderAttachments() {
     audioEl.removeAttribute("src");
     audioEl.load();
   }
+  renderList();
 }
 
 function renderComment() {
@@ -411,9 +471,10 @@ function startReplay() {
 
 function resetPreviewTimers() {
   stopPreviewTimers();
-  if (!reducedMotion && transitionTo) {
-    previewTimer = setTimeout(startReplay, 1000);
-  }
+  if (!transitionTo) return;
+  // Il codice digitato deve comparire subito: il replay animato arriva dopo 1s.
+  requestPreview(null, transitionTo, false);
+  if (!reducedMotion) previewTimer = setTimeout(startReplay, 1000);
 }
 
 async function initPreview() {
@@ -589,6 +650,7 @@ commentField.addEventListener("input", () => {
   if (slide) slide.comment = commentField.value;
   queueSlideSave({ comment: commentField.value });
   renderComment();
+  renderList();
   resetPreviewTimers();
 });
 languageField.addEventListener("change", () => {
@@ -629,6 +691,13 @@ audioField.addEventListener("change", () => {
 });
 imageRemove.addEventListener("click", () => removeAsset("image"));
 audioRemove.addEventListener("click", () => removeAsset("audio"));
+imageZoom.addEventListener("click", () => {
+  if (imageModalImg.getAttribute("src")) imageModal.showModal();
+});
+imageModalClose.addEventListener("click", () => imageModal.close());
+imageModal.addEventListener("click", (event) => {
+  if (event.target === imageModal) imageModal.close();
+});
 
 addButton.addEventListener("click", async () => {
   try {
@@ -706,6 +775,82 @@ Sortable.create(listEl, {
   },
 });
 
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+// I tre pannelli e l'altezza del commento si ridimensionano con trascinamento;
+// i separatori sono anche utilizzabili da tastiera con le frecce.
+function setupSplitters() {
+  const thumbnails = document.querySelector(".thumbnails");
+  const previewPane = document.querySelector(".preview-pane");
+  for (const splitter of document.querySelectorAll(".splitter")) {
+    const kind = splitter.dataset.resize;
+    const panel = kind === "thumb" ? thumbnails : kind === "preview" ? previewPane : null;
+
+    splitter.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      splitter.setPointerCapture(event.pointerId);
+      const startX = event.clientX;
+      const startY = event.clientY;
+      const startPanel = panel?.getBoundingClientRect().width || 0;
+      const startComment = commentsPane.getBoundingClientRect().height;
+      splitter.classList.add("is-dragging");
+      document.body.classList.add("is-resizing");
+
+      const onMove = (moveEvent) => {
+        if (kind === "thumb") {
+          const width = clamp(startPanel + moveEvent.clientX - startX, 160, 420);
+          editorEl.style.setProperty("--thumb-width", `${width}px`);
+        } else if (kind === "preview") {
+          const width = clamp(startPanel - (moveEvent.clientX - startX), 240, 560);
+          editorEl.style.setProperty("--preview-width", `${width}px`);
+        } else {
+          const max = Math.max(120, editorEl.clientHeight * 0.6);
+          const height = clamp(startComment + startY - moveEvent.clientY, 96, max);
+          editorEl.style.setProperty("--comment-height", `${height}px`);
+        }
+      };
+      const onEnd = () => {
+        splitter.classList.remove("is-dragging");
+        document.body.classList.remove("is-resizing");
+        splitter.removeEventListener("pointermove", onMove);
+        splitter.removeEventListener("pointerup", onEnd);
+        splitter.removeEventListener("pointercancel", onEnd);
+      };
+      splitter.addEventListener("pointermove", onMove);
+      splitter.addEventListener("pointerup", onEnd);
+      splitter.addEventListener("pointercancel", onEnd);
+    });
+
+    splitter.addEventListener("keydown", (event) => {
+      const step = event.shiftKey ? 48 : 16;
+      let delta = 0;
+      if (kind === "thumb") {
+        delta = event.key === "ArrowRight" ? step : event.key === "ArrowLeft" ? -step : 0;
+      } else if (kind === "preview") {
+        delta = event.key === "ArrowLeft" ? step : event.key === "ArrowRight" ? -step : 0;
+      } else {
+        delta = event.key === "ArrowUp" ? step : event.key === "ArrowDown" ? -step : 0;
+      }
+      if (!delta) return;
+      event.preventDefault();
+      const base = panel
+        ? panel.getBoundingClientRect().width
+        : commentsPane.getBoundingClientRect().height;
+      const min = kind === "thumb" ? 160 : kind === "preview" ? 240 : 96;
+      const max = kind === "comment"
+        ? Math.max(120, editorEl.clientHeight * 0.6)
+        : kind === "thumb" ? 420 : 560;
+      const property = kind === "thumb"
+        ? "--thumb-width"
+        : kind === "preview" ? "--preview-width" : "--comment-height";
+      editorEl.style.setProperty(property, `${clamp(base + delta, min, max)}px`);
+    });
+  }
+}
+
+setupSplitters();
 deckThemeField.value = deckTheme;
 renderList();
 showSlide(activeId);

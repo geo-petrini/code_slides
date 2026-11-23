@@ -68,9 +68,15 @@ def test_editor_m3_con_tema_anteprima_e_allegati(client, deck_of_a):
         "deck-title-field", "deck-description-field", "deck-save-status",
         "preview-code", "preview-loop", "deck-theme-field",
         "comment-preview", "image-upload-field", "audio-upload-field",
-        "slide-audio",
+        "slide-audio", "preview-audio-wrap", "image-zoom", "image-modal",
     ):
         assert f'id="{field}"'.encode() in page.data, field
+    assert b'class="preview-code shiki-magic-move-container"' in page.data
+    assert page.data.count(b'class="splitter splitter-x"') == 2
+    assert b'class="splitter splitter-y"' in page.data
+    assert b'data-resize="thumb"' in page.data
+    assert b'data-resize="comment"' in page.data
+    assert b'data-resize="preview"' in page.data
     assert b'<option value="github-light">' in page.data
     assert b'<option value="github-dark">' in page.data
 

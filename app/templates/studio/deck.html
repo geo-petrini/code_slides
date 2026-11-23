@@ -62,6 +62,10 @@
     <p class="muted hint" id="empty-slides" {% if deck.slides %}hidden{% endif %}>Nessuna slide. Aggiungine una per iniziare.</p>
   </aside>
 
+  <div class="splitter splitter-x" data-resize="thumb" role="separator"
+       aria-orientation="vertical" aria-label="Ridimensiona pannello slide"
+       tabindex="0" title="Trascina per ridimensionare"></div>
+
   <section class="editor-pane" aria-label="Editor della slide">
     <div class="editor-toolbar">
       <label for="slide-title-field">Titolo slide</label>
@@ -74,6 +78,9 @@
       </div>
     </div>
     <div id="code-editor" class="code-editor" aria-label="Codice della slide"></div>
+    <div class="splitter splitter-y" data-resize="comment" role="separator"
+         aria-orientation="horizontal" aria-label="Ridimensiona commento"
+         tabindex="0" title="Trascina per ridimensionare"></div>
     <div class="slide-comments">
       <label for="slide-comment-field">Commento</label>
       <textarea id="slide-comment-field" rows="4" placeholder="Markdown: **grassetto**, *corsivo*, `codice`, elenchi"></textarea>
@@ -90,18 +97,25 @@
         <input type="file" id="audio-upload-field" accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4">
         <button type="button" id="audio-remove" class="attachment-remove" hidden>Rimuovi audio</button>
       </div>
-      <audio id="slide-audio" class="slide-audio" controls hidden></audio>
     </div>
   </section>
+
+  <div class="splitter splitter-x" data-resize="preview" role="separator"
+       aria-orientation="vertical" aria-label="Ridimensiona anteprima"
+       tabindex="0" title="Trascina per ridimensionare"></div>
 
   <aside class="preview-pane" aria-label="Anteprima animata">
     <div class="pane-header">
       <h2>Anteprima</h2>
       <label class="loop-toggle"><input type="checkbox" id="preview-loop" checked> Loop</label>
     </div>
-    <div id="preview-code" class="preview-code" aria-label="Codice animato"></div>
+    <div id="preview-code" class="preview-code shiki-magic-move-container" aria-label="Codice animato"></div>
     <div id="preview-image-wrap" class="preview-image-wrap" hidden>
       <img id="preview-image" alt="Immagine della slide">
+      <button type="button" id="image-zoom" class="image-zoom" hidden>Ingrandisci immagine</button>
+    </div>
+    <div id="preview-audio-wrap" class="preview-audio-wrap" hidden>
+      <audio id="slide-audio" class="slide-audio" controls></audio>
     </div>
     <div class="theme-control">
       <label for="deck-theme-field">Tema</label>
@@ -112,6 +126,11 @@
     </div>
   </aside>
 </div>
+
+<dialog id="image-modal" class="image-modal" aria-label="Immagine ingrandita">
+  <button type="button" id="image-modal-close" class="image-modal-close" aria-label="Chiudi immagine">✕</button>
+  <img id="image-modal-img" alt="Immagine della slide ingrandita">
+</dialog>
 
 <script type="application/json" id="slides-data">{{ slides_payload|tojson }}</script>
 <script type="module" src="{{ url_for('static', filename='editor.js') }}"></script>
