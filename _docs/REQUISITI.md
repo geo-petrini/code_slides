@@ -89,6 +89,7 @@ Migrazioni con Flask-Migrate (Alembic). Alla cancellazione di slide/deck i file 
 
 ### 3.7 Pubblicazione e accesso visitatore
 - Un deck `published` è accessibile in play tramite URL pubblico `/play/<slug>`.
+- La gallery su `/play/` elenca i deck `published` con cards (titolo, descrizione, link al player). I draft non sono elencati né raggiungibili.
 - Un deck `draft` restituisce 404 ai non autori.
 - Gli asset di un deck pubblicato sono serviti ai visitatori; quelli di un deck in bozza solo all'autore.
 - Il visitatore non può modificare nulla e non vede l'area autore.
@@ -189,9 +190,10 @@ REQUISITI.md
 - Duplica slide copia anche gli allegati; sostituzione e cancellazione rimuovono i file dal disco.
 - *Accettazione*: allegati persistenti, validati, accessibili solo all'autore e rimossi correttamente (file inclusi); commento sanitizzato; tema coerente; delta animato e replay verificati anche con reduced-motion attivo; anteprima aggiornata durante la digitazione.
 
-**M4, pubblicazione e player visitatore**
+**M4, pubblicazione, gallery e player visitatore**
 - Stato draft/published, URL `/play/<slug>`, player con Magic Move, vista testo in sola lettura con copia, barra di progressione e numero slide, audio.
-- *Accettazione*: un visitatore anonimo guarda un deck pubblicato, copia il codice, non accede a bozze né all'area autore.
+- Gallery pubblica all'URL `/play/`: cards con titolo, descrizione e link `/play/<slug>` dei soli deck `published`. Niente thumbnail, filtri, ricerca o impaginazione; i deck in bozza non compaiono.
+- *Accettazione*: un visitatore anonimo guarda un deck pubblicato, copia il codice, non accede a bozze né all'area autore; dalla gallery vede solo i deck pubblicati e riesce ad aprirli.
 
 **M5, rifinitura**
 - Accessibilità, responsive, gestione errori, test end-to-end, README di avvio e deploy.
@@ -220,6 +222,7 @@ REQUISITI.md
 | Commento | `marked` + `DOMPurify` da esm.sh; HTML sanitizzato senza attributi né link. |
 | Anteprima | `@shikijs/magic-move` serve i soli sotto moduli `/core` e `/renderer`; highlighter singleton con grammatiche lazy. |
 | Replay anteprima | Dopo 1s di inattività replay di `precedente → corrente`, Loop attivo di default. **Solo editor**: il player M4 resta senza autoplay. |
+| Gallery M4 | `/play/` mostra solo i deck `published` come cards con titolo, descrizione e link `/play/<slug>`; nessuna thumbnail, ricerca, filtro o paginazione. |
 | Delta animato | Diff dei token con `syncTokenKeys`: move sui comuni, enter verdi, leave rossi. Durata 600ms. |
 | Reduced motion | **Cambio decisione su richiesta dell'umano**: non più rispettato nell'anteprima, l'animazione è sempre attiva. |
 | Commento renderizzato | Sotto il codice animato nel pannello di anteprima; la textarea resta sotto il codice in editor. |

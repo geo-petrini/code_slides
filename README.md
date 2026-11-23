@@ -3,8 +3,9 @@
 App web per costruire deck di slide di codice con transizioni **Magic Move** tra
 slide consecutive. Stato attuale: **anteprima animata e allegati (M3)** — editor
 con CodeMirror 6, anteprima Shiki/Magic Move, temi chiaro/scuro, commento Markdown,
-upload immagine/audio, autosave, riordino e duplica slide. Pubblicazione e player
-visitatore arrivano in M4 (vedi `_docs/REQUISITI.md`).
+upload immagine/audio, autosave, riordino e duplica slide. Pubblicazione, gallery
+dei deck pubblicati e player visitatore arrivano in M4 (vedi
+`_docs/REQUISITI.md`).
 
 ## Avvio
 
