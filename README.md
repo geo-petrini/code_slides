@@ -1,9 +1,10 @@
 # Code Slides
 
 App web per costruire deck di slide di codice con transizioni **Magic Move** tra
-slide consecutive. Stato attuale: **fondamenta (M1)** — modelli, autenticazione e
-controllo di ownership. Editor, animazione e player pubblico arrivano nelle
-milestone successive (vedi `_docs/REQUISITI.md`).
+slide consecutive. Stato attuale: **CRUD deck/slide ed editor (M2)** — elenco deck,
+editor a tre zone, CodeMirror 6, autosave, riordino e duplica slide. Anteprima
+animata e allegati arrivano in M3, pubblicazione e player in M4 (vedi
+`_docs/REQUISITI.md`).
 
 ## Avvio
 
@@ -57,7 +58,14 @@ flask run --debug
 
 - `/` — home pubblica
 - `/auth/login` — login autore
-- `/studio/` — area autore (richiede login; al momento sola lettura)
+- `/studio/` — elenco dei propri deck e creazione di un nuovo deck
+- `/studio/decks/<id>` — editor della slide (miniature / codice / proprietà)
+
+L'editor carica CodeMirror 6, Shiki e SortableJS come moduli ESM da esm.sh
+tramite un import map con versioni pinnate: **serve connessione**, non ci sono
+pacchetti JS da installare e nessun bundler. Il salvataggio è automatico
+(`PATCH /studio/slides/<id>` e `PATCH /studio/decks/<id>`) con indicatore di
+stato; il tema dell'editor è fissato su `github-dark` (selettore temi in M3).
 
 ### Test
 
@@ -77,18 +85,27 @@ app/
   models.py        # User, Deck, Slide, Asset
   cli.py           # flask create-author
   auth/            # login/logout
-  studio/          # area autore (ownership)
+  studio/          # area autore: CRUD, autosave, riordino, duplica
   play/            # area pubblica (placeholder player)
   templates/
+    studio/        # elenco deck ed editor a tre zone
   static/
+    editor.js      # CodeMirror, SortableJS, autosave e selettore Shiki
+    editor.css     # layout a tre zone e tema github-dark
 tests/
 instance/          # DB SQLite e upload (fuori da git)
 ```
 
 ## Decisioni prese
 
-- **Build JS:** nessun bundler. Le dipendenze frontend verranno servite come ES
-  modules da `static/` senza CDN a runtime (da verificare in M0 con Shiki).
+- **Build JS:** nessun bundler e nessuna installazione di pacchetti JS in dev.
+  Il codice dell'app sta in `static/` come ES modules.
+- **CDN:** dipendenze frontend via esm.sh con versioni pinnate in un import map;
+  la demo richiede rete.
+- **Editor/rendering:** CodeMirror 6 per modificare, Shiki per anteprima/player;
+  tema `github-dark`. Magic Move userà `@shikijs/magic-move` (vecchio nome:
+  `shiki-magic-move`).
+- **Spike M0:** rinviato; validazione dell'animazione in M3.
 - **Credenziali autore:** file `.env` + `.env.example`, caricati con
   `python-dotenv`; password non passata argomento da riga di comando.
 - `next` dopo il login accetta solo URL relativi, per evitare redirect aperti

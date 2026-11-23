@@ -68,7 +68,7 @@ Migrazioni con Flask-Migrate (Alembic). Alla cancellazione di slide/deck i file 
 - Anteprima live della transizione dalla slide precedente a quella corrente.
 
 ### 3.4 Animazione
-- **Magic Move** nativo tramite `shiki-magic-move`, tra slide consecutive.
+- **Magic Move** nativo tramite `@shikijs/magic-move` (nuovo nome di `shiki-magic-move`), tra slide consecutive.
 - Il codice animato è sempre testo vero (DOM), mai immagini.
 - Il cambio di linguaggio tra due slide consecutive deve funzionare (il diff è a livello di token).
 - Durata ed easing: valori di default fissi, configurabili solo se emerge l'esigenza.
@@ -108,7 +108,7 @@ Non è previsto alcun export video. L'export come file HTML autonomo scaricabile
 
 ## 5. Requisiti non funzionali
 
-- **Highlight coerente**: una sola libreria (Shiki) sia per l'editor/anteprima sia per il player. Stesso tema ovunque.
+- **Highlight coerente**: Shiki è l'unica fonte di stile per anteprima e player; CodeMirror 6 è usato solo per la modifica del testo, con tema allineato a `github-dark`. Stesso tema ovunque.
 - **Linguaggi**: tutti quelli di Shiki, con **caricamento lazy** della grammatica del linguaggio usato, per non pesare sul caricamento iniziale.
 - **Upload**: immagini png/jpg/webp fino a 5 MB; audio mp3/wav/ogg/webm fino a 20 MB. Nomi file generati dal server (UUID), mai fidarsi del nome originale.
 - **Sicurezza**: CSRF su tutte le POST, controllo di ownership su ogni risorsa, nessun path traversal, rendering del Markdown dei commenti con sanitizzazione (niente HTML grezzo non sicuro).
@@ -124,8 +124,8 @@ Non è previsto alcun export video. L'export come file HTML autonomo scaricabile
 - **Backend**: Flask, Flask-SQLAlchemy, Flask-Migrate, Flask-Login, Flask-WTF (CSRF), SQLite.
 - **Template**: Jinja2.
 - **Frontend**: JS vanilla (ES modules) o htmx per le interazioni semplici; **niente framework SPA**.
-- **Librerie JS**: CodeMirror 6, Shiki, `shiki-magic-move`, SortableJS (drag & drop).
-- **Build JS**: **deciso con l'umano: nessun bundler**. Le dipendenze frontend sono servite come ES modules da `static/`; nessuna dipendenza da CDN a runtime. In M0 va verificato che Shiki e CodeMirror funzionino senza bundling, incluso il caricamento lazy dei linguaggi.
+- **Librerie JS**: CodeMirror 6, Shiki, `@shikijs/magic-move`, SortableJS (drag & drop).
+- **Build JS**: **deciso con l'umano: nessun bundler e nessuna installazione di pacchetti JS nell'ambiente dev**. Le dipendenze frontend sono caricate come ES modules da CDN (**esm.sh**) con versioni pinnate in un import map. Il codice applicativo resta in `static/` come ES modules. La validazione del Magic Move prevista in M0 è rinviata a M3.
 - **Test**: pytest, Playwright.
 
 Struttura suggerita:
@@ -165,10 +165,10 @@ REQUISITI.md
 
 ### Milestone
 
-**M0, spike Magic Move (rischio maggiore)**
-- Pagina minimale con due snippet di codice e transizione animata tramite `shiki-magic-move`.
+**M0, spike Magic Move (rischio maggiore) — rinviato**
+- Pagina minimale con due snippet di codice e transizione animata tramite `@shikijs/magic-move`.
 - Verificare: cambio di linguaggio tra slide, snippet lunghi, caricamento lazy dei linguaggi, dimensione del bundle, `prefers-reduced-motion`.
-- Decidere con l'umano la strategia di build JS.
+- Decisione sulla strategia JS già presa (nessun bundler, CDN con versioni pinnate); il controllo dell'animazione è spostato in M3, quando nasce l'anteprima.
 - *Accettazione*: l'umano vede il risultato e conferma che la resa dell'animazione è soddisfacente.
 
 **M1, fondamenta e autenticazione**
@@ -204,10 +204,14 @@ REQUISITI.md
 | Audio | Solo upload e riproduzione. |
 | Tempi | Nessuna durata per slide né autoplay; solo indicatore di progressione e numero slide. |
 | Linguaggi | Slide multi-linguaggio; tutti quelli supportati da Shiki. |
-| Build JS | Nessun bundler: ES modules serviti da `static/`, zero CDN a runtime (da validare in M0). |
+| Build JS | Nessun bundler e nessuna installazione di pacchetti JS in dev: ES modules dell'app serviti da `static/`. |
+| CDN | Moduli ESM caricati da **esm.sh** con versioni pinnate in un import map. La demo richiede rete. |
+| Editor vs rendering | CodeMirror 6 solo per modificare il testo; Shiki per anteprima e player. Tema fisso `github-dark` in M2, selettore temi in M3. |
+| Libreria animazione | `@shikijs/magic-move` (ex `shiki-magic-move`). |
+| Spike M0 | Rinviato: la validazione del Magic Move si fa in M3 con l'anteprima. |
 | Credenziali autore | `AUTHOR_EMAIL` e `AUTHOR_PASSWORD` in `.env` (gitignorato), caricati con `python-dotenv`; `.env.example` e README documentati. Nessuna password come argomento CLI. |
 
-### Assunzioni dell'agent (da confermare o correggere in M0/M1)
+### Assunzioni dell'agent (da confermare o correggere nelle milestone successive)
 1. **Il visitatore è anonimo** e accede tramite link pubblico, senza account. Se serve un login anche per i visitatori, va definito prima di M4.
 2. **Gli autori si creano da CLI** (`flask create-author`), senza registrazione pubblica; credenziali lette da `.env`.
 3. **Un'immagine e un audio al massimo per slide.**
