@@ -52,10 +52,12 @@
       <input id="deck-title-field" value="{{ deck.title }}" maxlength="255">
       <label for="deck-description-field">Descrizione</label>
       <input id="deck-description-field" value="{{ deck.description }}">
-      <span id="save-status" class="save-status" role="status" aria-live="polite">Salvato</span>
+      <div class="save-group">
+        <span id="save-status" class="save-status" role="status" aria-live="polite">Salvato</span>
+        <button type="button" class="save-info" title="Il codice viene salvato automaticamente. Codice e linguaggio sono salvati come testo semplice." aria-label="Informazioni sul salvataggio">ⓘ</button>
+      </div>
     </div>
     <div id="code-editor" class="code-editor" aria-label="Codice della slide"></div>
-    <p class="muted hint">Il codice viene salvato automaticamente. Codice e linguaggio sono salvati come testo semplice.</p>
   </section>
 
   <aside class="properties" aria-label="Proprietà della slide">
@@ -64,7 +66,6 @@
     <input id="slide-title-field" maxlength="255">
     <label for="slide-language-field">Linguaggio</label>
     <select id="slide-language-field"></select>
-    <p class="muted" id="language-note">L'elenco completo dei linguaggi Shiki viene caricato all'apertura dell'editor.</p>
     <label for="slide-comment-field">Commento</label>
     <textarea id="slide-comment-field" rows="8"></textarea>
     <p class="muted">Immagine, audio e anteprima animata arrivano in M3.</p>

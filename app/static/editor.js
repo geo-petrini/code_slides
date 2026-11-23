@@ -18,7 +18,6 @@ const addButton = document.getElementById("add-slide");
 const emptyNote = document.getElementById("empty-slides");
 const titleField = document.getElementById("slide-title-field");
 const languageField = document.getElementById("slide-language-field");
-const languageNote = document.getElementById("language-note");
 const commentField = document.getElementById("slide-comment-field");
 const deckTitleField = document.getElementById("deck-title-field");
 const deckDescriptionField = document.getElementById("deck-description-field");
@@ -409,7 +408,6 @@ import("shiki")
     }
     if (activeId && activeSlide()) ensureLanguageOption(activeSlide().language);
     languageField.value = activeSlide()?.language || "python";
-    languageNote.textContent = `${languages.length} linguaggi Shiki disponibili.`;
   })
   .catch(() => {
     languageField.replaceChildren();
@@ -421,5 +419,4 @@ import("shiki")
     }
     if (activeId && activeSlide()) ensureLanguageOption(activeSlide().language);
     languageField.value = activeSlide()?.language || "python";
-    languageNote.textContent = "Elenco Shiki non disponibile: linguaggi essenziali.";
   });

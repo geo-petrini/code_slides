@@ -1,4 +1,4 @@
-.editor-page main { max-width: none; padding: 1rem; }
+.editor-page main { padding: 1rem; }
 
 .editor {
   display: grid;
@@ -57,10 +57,12 @@
   border-bottom: 1px solid #8886;
 }
 .editor-toolbar label { margin: 0; font-size: .85rem; }
-.editor-toolbar input { min-width: 0; width: 100%; padding: .35rem; }
+.editor-toolbar input { box-sizing: border-box; min-width: 0; width: 100%; padding: .35rem; }
+.save-group { display: flex; align-items: center; gap: .35rem; }
 .save-status { font-size: .85rem; white-space: nowrap; color: #6090e0; }
 .save-status.is-error { color: #e06060; }
 .save-status.is-saving { color: #c0a030; }
+.save-info { padding: 0 .25rem; border: 0; background: none; color: #888; cursor: help; font-size: .9rem; }
 
 .code-editor { flex: 1; min-height: 0; overflow: auto; }
 .code-editor .cm-editor { height: 100%; font-size: .9rem; }
