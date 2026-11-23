@@ -1,8 +1,76 @@
 {% extends "base.html" %}
 {% block title %}{{ deck.title }} · Studio{% endblock %}
+{% block body_class %}editor-page{% endblock %}
+{% block main_class %}editor-main{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='editor.css') }}">
+<script type="importmap">
+{
+  "imports": {
+    "codemirror": "https://esm.sh/codemirror@6.0.2",
+    "@codemirror/state": "https://esm.sh/@codemirror/state@6.7.6",
+    "@codemirror/view": "https://esm.sh/@codemirror/view@6.43.15",
+    "@codemirror/language": "https://esm.sh/@codemirror/language@6.13.1",
+    "@lezer/highlight": "https://esm.sh/@lezer/highlight@1.2.5",
+    "@codemirror/legacy-modes/": "https://esm.sh/@codemirror/legacy-modes@6.5.5/",
+    "shiki": "https://esm.sh/shiki@4.6.0",
+    "sortablejs": "https://esm.sh/sortablejs@1.15.7"
+  }
+}
+</script>
+{% endblock %}
+
 {% block content %}
-<h1>{{ deck.title }}</h1>
-<p class="muted">Stato: {{ deck.status }} · Tema: {{ deck.theme }}</p>
-{% if deck.description %}<p>{{ deck.description }}</p>{% endif %}
-<p class="muted">L'editor di slide arriva in M2.</p>
+<div class="editor"
+     data-deck-id="{{ deck.id }}"
+     data-csrf-token="{{ csrf_token() }}">
+  <aside class="thumbnails" aria-label="Miniature delle slide">
+    <div class="pane-header">
+      <h2>Slide</h2>
+      <button type="button" id="add-slide" title="Aggiungi una slide">+ Nuova</button>
+    </div>
+    <ol id="slide-list" class="slide-list" aria-label="Ordine delle slide">
+      {% for slide in deck.slides %}
+        <li class="slide-item" data-slide-id="{{ slide.id }}" data-position="{{ slide.position }}">
+          <span class="slide-handle" aria-hidden="true">⋮⋮</span>
+          <button type="button" class="slide-select" data-slide-id="{{ slide.id }}">
+            <span class="slide-number">{{ slide.position }}</span>
+            <span class="slide-name">{{ slide.title or 'Senza titolo' }}</span>
+          </button>
+          <button type="button" class="slide-duplicate" data-slide-id="{{ slide.id }}" title="Duplica slide" aria-label="Duplica slide">⧉</button>
+          <button type="button" class="slide-delete" data-slide-id="{{ slide.id }}" title="Elimina slide" aria-label="Elimina slide">✕</button>
+        </li>
+      {% endfor %}
+    </ol>
+    <p class="muted hint" id="empty-slides" {% if deck.slides %}hidden{% endif %}>Nessuna slide. Aggiungine una per iniziare.</p>
+  </aside>
+
+  <section class="editor-pane" aria-label="Editor del codice">
+    <div class="editor-toolbar">
+      <label for="deck-title-field">Titolo deck</label>
+      <input id="deck-title-field" value="{{ deck.title }}" maxlength="255">
+      <label for="deck-description-field">Descrizione</label>
+      <input id="deck-description-field" value="{{ deck.description }}">
+      <span id="save-status" class="save-status" role="status" aria-live="polite">Salvato</span>
+    </div>
+    <div id="code-editor" class="code-editor" aria-label="Codice della slide"></div>
+    <p class="muted hint">Il codice viene salvato automaticamente. Codice e linguaggio sono salvati come testo semplice.</p>
+  </section>
+
+  <aside class="properties" aria-label="Proprietà della slide">
+    <h2>Proprietà slide</h2>
+    <label for="slide-title-field">Titolo</label>
+    <input id="slide-title-field" maxlength="255">
+    <label for="slide-language-field">Linguaggio</label>
+    <select id="slide-language-field"></select>
+    <p class="muted" id="language-note">L'elenco completo dei linguaggi Shiki viene caricato all'apertura dell'editor.</p>
+    <label for="slide-comment-field">Commento</label>
+    <textarea id="slide-comment-field" rows="8"></textarea>
+    <p class="muted">Immagine, audio e anteprima animata arrivano in M3.</p>
+  </aside>
+</div>
+
+<script type="application/json" id="slides-data">{{ slides_payload|tojson }}</script>
+<script type="module" src="{{ url_for('static', filename='editor.js') }}"></script>
 {% endblock %}

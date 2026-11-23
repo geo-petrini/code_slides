@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Code Slides{% endblock %}</title>
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  {% block head %}{% endblock %}
   <style>
     :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
     body { margin: 0 auto; max-width: 60rem; padding: 1rem; line-height: 1.5; }
@@ -18,7 +20,7 @@
     .muted { color: #888; }
   </style>
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
   <nav aria-label="Navigazione principale">
     <a href="{{ url_for('play.home') }}">Code Slides</a>
     {% if current_user.is_authenticated %}
@@ -41,8 +43,9 @@
     {% endfor %}
   {% endwith %}
 
-  <main>
+  <main class="{% block main_class %}{% endblock %}">
     {% block content %}{% endblock %}
   </main>
+  {% block scripts %}{% endblock %}
 </body>
 </html>
