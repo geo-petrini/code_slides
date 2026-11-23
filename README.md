@@ -71,8 +71,11 @@ Il salvataggio è automatico (`PATCH /studio/slides/<id>`, `PATCH /studio/decks/
 con indicatore di stato. CodeMirror evidenzia il codice con lo stesso tema del
 deck; Tab inserisce 4 spazi e Shift-Tab li rimuove. L'anteprima anima la
 transizione dalla slide precedente alla corrente; dopo 1s di inattività ripete la
-transizione, in loop se l'opzione è attiva (default). Con `prefers-reduced-motion`
-il cambio è istantaneo. I pannelli slide/editor/anteprima e la zona commento si
+transizione, in loop se l'opzione è attiva (default). Il delta tra le due slide
+è calcolato con il diff dei token: quelli aggiunti entrano in verde e quelli
+rimossi escono in rosso. L'animazione è sempre attiva, anche con
+`prefers-reduced-motion` (decisione esplicita). I commenti renderizzati stanno
+sotto il codice animato. I pannelli slide/editor/anteprima e la zona commento si
 ridimensionano trascinando i separatori (o con le frecce da tastiera).
 
 Gli allegati sono serviti da `/studio/assets/<id>` solo all'autore proprietario;

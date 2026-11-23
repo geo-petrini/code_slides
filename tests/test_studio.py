@@ -72,6 +72,8 @@ def test_editor_m3_con_tema_anteprima_e_allegati(client, deck_of_a):
     ):
         assert f'id="{field}"'.encode() in page.data, field
     assert b'class="preview-code shiki-magic-move-container"' in page.data
+    assert b'id="save-status"' not in page.data
+    assert page.data.index(b'id="preview-code"') < page.data.index(b'id="comment-preview"')
     assert page.data.count(b'class="splitter splitter-x"') == 2
     assert b'class="splitter splitter-y"' in page.data
     assert b'data-resize="thumb"' in page.data

@@ -24,7 +24,6 @@ const commentPreview = document.getElementById("comment-preview");
 const deckTitleField = document.getElementById("deck-title-field");
 const deckDescriptionField = document.getElementById("deck-description-field");
 const deckThemeField = document.getElementById("deck-theme-field");
-const statusEl = document.getElementById("save-status");
 const deckStatusEl = document.getElementById("deck-save-status");
 const codeHost = document.getElementById("code-editor");
 const previewCodeEl = document.getElementById("preview-code");
@@ -65,8 +64,6 @@ let renderer = null;
 let bundledLanguages = null;
 let markedLib = null;
 let purifyLib = null;
-
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Mappa Shiki -> legacy mode di CodeMirror. I percorsi devono essere `mode/<nome>`
 // e gli export devono essere quelli reali del pacchetto. I linguaggi non presenti
@@ -118,12 +115,9 @@ const themeCompartment = new Compartment();
 const parserCache = new Map();
 
 function setStatus(kind, message) {
-  for (const el of [statusEl, deckStatusEl]) {
-    if (!el) continue;
-    el.textContent = message;
-    el.classList.toggle("is-saving", kind === "saving");
-    el.classList.toggle("is-error", kind === "error");
-  }
+  deckStatusEl.textContent = message;
+  deckStatusEl.classList.toggle("is-saving", kind === "saving");
+  deckStatusEl.classList.toggle("is-error", kind === "error");
 }
 
 async function api(url, options = {}) {
@@ -435,10 +429,12 @@ async function previewChange(from, to, animate) {
   if (!highlighter || !renderer || !to) return;
   const fromTokens = await keyedTokens(from || { code: "", language: "python" });
   const toTokens = await keyedTokens(to);
-  if (animate && !reducedMotion) {
-    // Si riparte dallo snapshot precedente, poi si anima verso quello corrente.
-    renderer.replace(fromTokens);
-    await renderer.render(coreApi.syncTokenKeys(fromTokens, toTokens).to);
+  if (animate) {
+    // Si sincronizzano le chiavi prima di disegnare: i token comuni devono
+    // avere la stessa chiave in entrambi gli snapshot per potersi spostare.
+    const synced = coreApi.syncTokenKeys(fromTokens, toTokens);
+    renderer.replace(synced.from);
+    await renderer.render(synced.to);
   } else {
     renderer.replace(toTokens);
   }
@@ -463,7 +459,7 @@ function stopPreviewTimers() {
 }
 
 function startReplay() {
-  if (reducedMotion || !transitionTo) return;
+  if (!transitionTo) return;
   const run = () => requestPreview(transitionFrom, transitionTo, true);
   run();
   if (loopToggle.checked) loopTimer = setInterval(run, 1600);
@@ -474,7 +470,7 @@ function resetPreviewTimers() {
   if (!transitionTo) return;
   // Il codice digitato deve comparire subito: il replay animato arriva dopo 1s.
   requestPreview(null, transitionTo, false);
-  if (!reducedMotion) previewTimer = setTimeout(startReplay, 1000);
+  previewTimer = setTimeout(startReplay, 1000);
 }
 
 async function initPreview() {
@@ -491,7 +487,10 @@ async function initPreview() {
       langs: ["text"],
     });
     renderer = new rendererModule.MagicMoveRenderer(previewCodeEl, {
-      duration: 500,
+      duration: 600,
+      delayEnter: 0.3,
+      delayLeave: 0.05,
+      delayMove: 0.15,
       stagger: 0,
     });
     await requestPreview(transitionFrom, transitionTo, false);
@@ -523,12 +522,8 @@ function showSlide(slideId) {
   transitionFrom = previous;
   transitionTo = slideSnapshot(slide);
   stopPreviewTimers();
-  if (reducedMotion) {
-    requestPreview(null, transitionTo, false);
-  } else {
-    requestPreview(previous, transitionTo, true);
-    previewTimer = setTimeout(startReplay, 1000);
-  }
+  requestPreview(previous, transitionTo, true);
+  previewTimer = setTimeout(startReplay, 1000);
 }
 
 async function selectSlide(slideId) {
@@ -677,9 +672,7 @@ deckThemeField.addEventListener("change", () => {
 });
 loopToggle.addEventListener("change", () => {
   stopPreviewTimers();
-  if (loopToggle.checked && !reducedMotion) {
-    previewTimer = setTimeout(startReplay, 1000);
-  }
+  if (loopToggle.checked) previewTimer = setTimeout(startReplay, 1000);
 });
 imageField.addEventListener("change", () => {
   uploadAsset("image", imageField.files[0]);

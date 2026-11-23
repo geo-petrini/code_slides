@@ -73,7 +73,6 @@
       <label for="slide-language-field">Linguaggio</label>
       <select id="slide-language-field"></select>
       <div class="save-group">
-        <span id="save-status" class="save-status" role="status" aria-live="polite">Salvato</span>
         <button type="button" class="save-info" title="Il codice viene salvato automaticamente. Codice e linguaggio sono salvati come testo semplice." aria-label="Informazioni sul salvataggio">ⓘ</button>
       </div>
     </div>
@@ -84,7 +83,6 @@
     <div class="slide-comments">
       <label for="slide-comment-field">Commento</label>
       <textarea id="slide-comment-field" rows="4" placeholder="Markdown: **grassetto**, *corsivo*, `codice`, elenchi"></textarea>
-      <div id="comment-preview" class="comment-preview" aria-label="Anteprima del commento"></div>
     </div>
     <div class="slide-attachments">
       <div class="attachment">
@@ -110,6 +108,7 @@
       <label class="loop-toggle"><input type="checkbox" id="preview-loop" checked> Loop</label>
     </div>
     <div id="preview-code" class="preview-code shiki-magic-move-container" aria-label="Codice animato"></div>
+    <div id="comment-preview" class="comment-preview" aria-label="Anteprima del commento"></div>
     <div id="preview-image-wrap" class="preview-image-wrap" hidden>
       <img id="preview-image" alt="Immagine della slide">
       <button type="button" id="image-zoom" class="image-zoom" hidden>Ingrandisci immagine</button>

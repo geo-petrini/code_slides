@@ -130,6 +130,14 @@ body.is-resizing { user-select: none; }
   font-family: inherit;
 }
 .comment-preview { font-size: .9rem; overflow-wrap: anywhere; }
+.preview-pane .comment-preview {
+  flex: 0 0 auto;
+  max-height: 35%;
+  overflow-y: auto;
+  padding: .6rem .7rem;
+  border-top: 1px solid #8886;
+}
+.preview-pane .comment-preview:empty { display: none; }
 .comment-preview :is(h1, h2, h3, p, ul, ol, blockquote, pre) { margin: .35rem 0; }
 .comment-preview code { background: #8882; padding: .05rem .25rem; border-radius: .2rem; }
 .comment-preview pre code { display: block; padding: .5rem; overflow-x: auto; }
@@ -154,6 +162,23 @@ body.is-resizing { user-select: none; }
 /* La classe del renderer imposta position:relative e white-space:pre. */
 .preview-code.shiki-magic-move-container { white-space: pre-wrap; }
 [data-theme="github-light"] .preview-code { background: #ffffff; color: #24292f; }
+
+/* Delta animato: i token aggiunti entrano in verde, quelli rimossi escono in rosso.
+   !important serve a sovrascrivere il colore inline generato da Shiki. */
+.preview-code .shiki-magic-move-enter-active {
+  color: #3fb950 !important;
+  background-color: #3fb95026 !important;
+}
+.preview-code .shiki-magic-move-leave-active {
+  color: #f85149 !important;
+  background-color: #f8514926 !important;
+}
+[data-theme="github-light"] .preview-code .shiki-magic-move-enter-active {
+  color: #1a7f37 !important;
+}
+[data-theme="github-light"] .preview-code .shiki-magic-move-leave-active {
+  color: #cf222e !important;
+}
 .preview-image-wrap { padding: .7rem; border-top: 1px solid #8886; text-align: center; }
 .preview-image-wrap img { display: block; max-width: 100%; max-height: 12rem; object-fit: contain; margin: 0 auto .4rem; }
 .image-zoom { font-size: .8rem; }

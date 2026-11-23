@@ -112,7 +112,7 @@ Non è previsto alcun export video. L'export come file HTML autonomo scaricabile
 - **Linguaggi**: tutti quelli di Shiki, con **caricamento lazy** della grammatica del linguaggio usato, per non pesare sul caricamento iniziale.
 - **Upload**: immagini png/jpg/jpeg/webp/gif fino a 5 MB; audio mp3/wav/ogg/m4a fino a 10 MB. Limiti configurabili da `.env` (`MAX_IMAGE_BYTES`, `MAX_AUDIO_BYTES`). Validazione su estensione, MIME dichiarato e byte iniziali; nomi file generati dal server (UUID), mai fidarsi del nome originale.
 - **Sicurezza**: CSRF su tutte le POST, controllo di ownership su ogni risorsa, nessun path traversal, rendering del Markdown dei commenti con sanitizzazione (niente HTML grezzo non sicuro).
-- **Accessibilità**: navigazione completa da tastiera, contrasto adeguato nei temi, `aria-live` sul numero slide, rispetto di `prefers-reduced-motion` (animazione disattivata o ridotta).
+- **Accessibilità**: navigazione completa da tastiera, contrasto adeguato nei temi, `aria-live` sul numero slide. Nota: per decisione esplicita dell'umano l'anteprima anima sempre il delta anche con `prefers-reduced-motion` attivo.
 - **Prestazioni**: slide con codice fino a ~300 righe devono animare in modo fluido.
 - **Test**: pytest per backend (modelli, permessi, upload, pubblicazione); test end-to-end minimi con Playwright per il player.
 - **Responsive**: player usabile su mobile; editor ottimizzato per desktop.
@@ -166,7 +166,7 @@ REQUISITI.md
 
 **M0, spike Magic Move (rischio maggiore) — rinviato**
 - Pagina minimale con due snippet di codice e transizione animata tramite `@shikijs/magic-move`.
-- Verificare: cambio di linguaggio tra slide, snippet lunghi, caricamento lazy dei linguaggi, dimensione del bundle, `prefers-reduced-motion`.
+- Verificare: cambio di linguaggio tra slide, snippet lunghi, caricamento lazy dei linguaggi, dimensione del bundle, qualità del delta animato.
 - Decisione sulla strategia JS già presa (nessun bundler, CDN con versioni pinnate); il controllo dell'animazione è spostato in M3, quando nasce l'anteprima.
 - *Accettazione*: l'umano vede il risultato e conferma che la resa dell'animazione è soddisfacente.
 
@@ -181,13 +181,13 @@ REQUISITI.md
 **M3, anteprima animata e allegati**
 - Anteprima live della transizione nell'editor; titolo, commento Markdown, upload immagine e audio con player, selettore del tema.
 - Layout: titolo/descrizione del deck nella nav (autosave); titolo slide e linguaggio nella toolbar sopra il codice; commento e controlli allegati sotto il codice; anteprima nella colonna destra con selettore tema.
-- Animazione: al cambio slide si anima da `precedente` a `corrente`; dopo 1s di inattività parte un replay limitato a quella coppia, ripetuto se "Loop" è attivo (predefinito) ed eseguito una sola volta se disattivato. La slide selezionata non cambia. Con `prefers-reduced-motion` il cambio è istantaneo.
+- Animazione: al cambio slide si calcola il delta tra `precedente` e `corrente` con il diff dei token (`syncTokenKeys`): i token comuni si spostano, quelli aggiunti entrano evidenziati in verde, quelli rimossi escono in rosso. Dopo 1s di inattività parte un replay limitato a quella coppia, ripetuto se "Loop" è attivo (predefinito) ed eseguito una sola volta se disattivato. La slide selezionata non cambia. L'animazione resta attiva anche con `prefers-reduced-motion`.
 - Immagine sotto il codice animato in anteprima e nel futuro player, con pulsante per aprirla a dimensione originale in un overlay modale. L'audio della slide è nel pannello di anteprima, sotto l'immagine e sopra il selettore tema.
 - Layout ridimensionabile: separatori trascinabili (anche da tastiera) tra slide/editor/anteprima e tra codice/commento.
 - CodeMirror evidenzia il codice con lo stesso tema del deck; Tab inserisce 4 spazi (Shift-Tab li rimuove).
 - Nella lista slide, indicatore 📎 se ci sono allegati e 💬 se c'è un commento.
 - Duplica slide copia anche gli allegati; sostituzione e cancellazione rimuovono i file dal disco.
-- *Accettazione*: allegati persistenti, validati, accessibili solo all'autore e rimossi correttamente (file inclusi); commento sanitizzato; tema coerente; replay e reduced-motion verificati; anteprima aggiornata durante la digitazione.
+- *Accettazione*: allegati persistenti, validati, accessibili solo all'autore e rimossi correttamente (file inclusi); commento sanitizzato; tema coerente; delta animato e replay verificati anche con reduced-motion attivo; anteprima aggiornata durante la digitazione.
 
 **M4, pubblicazione e player visitatore**
 - Stato draft/published, URL `/play/<slug>`, player con Magic Move, vista testo in sola lettura con copia, barra di progressione e numero slide, audio.
@@ -220,6 +220,10 @@ REQUISITI.md
 | Commento | `marked` + `DOMPurify` da esm.sh; HTML sanitizzato senza attributi né link. |
 | Anteprima | `@shikijs/magic-move` serve i soli sotto moduli `/core` e `/renderer`; highlighter singleton con grammatiche lazy. |
 | Replay anteprima | Dopo 1s di inattività replay di `precedente → corrente`, Loop attivo di default. **Solo editor**: il player M4 resta senza autoplay. |
+| Delta animato | Diff dei token con `syncTokenKeys`: move sui comuni, enter verdi, leave rossi. Durata 600ms. |
+| Reduced motion | **Cambio decisione su richiesta dell'umano**: non più rispettato nell'anteprima, l'animazione è sempre attiva. |
+| Commento renderizzato | Sotto il codice animato nel pannello di anteprima; la textarea resta sotto il codice in editor. |
+| Stato salvataggio | Unico indicatore `deck-save-status` nella nav; rimosso il duplicato nella toolbar slide. |
 | Immagine | Sotto il codice animato, sia in anteprima sia nel player. |
 | Allegati | Upsert per `kind`: il secondo upload sostituisce il primo e cancella il vecchio file. Duplica slide copia gli allegati con nuovi UUID. |
 | Cleanup file | Cancellazione sincrona su delete/sostituzione + comando `flask cleanup-assets` per gli orfani pregressi; nessuno sweep automatico all'avvio. |
