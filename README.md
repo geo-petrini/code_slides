@@ -1,10 +1,10 @@
 # Code Slides
 
 App web per costruire deck di slide di codice con transizioni **Magic Move** tra
-slide consecutive. Stato attuale: **CRUD deck/slide ed editor (M2)** — elenco deck,
-editor a tre zone, CodeMirror 6, autosave, riordino e duplica slide. Anteprima
-animata e allegati arrivano in M3, pubblicazione e player in M4 (vedi
-`_docs/REQUISITI.md`).
+slide consecutive. Stato attuale: **anteprima animata e allegati (M3)** — editor
+con CodeMirror 6, anteprima Shiki/Magic Move, temi chiaro/scuro, commento Markdown,
+upload immagine/audio, autosave, riordino e duplica slide. Pubblicazione e player
+visitatore arrivano in M4 (vedi `_docs/REQUISITI.md`).
 
 ## Avvio
 
@@ -33,6 +33,9 @@ Poi modifica `.env`:
 | `AUTHOR_EMAIL` | email dell'autore creato da `flask create-author` |
 | `AUTHOR_PASSWORD` | password dello stesso autore |
 | `DATABASE_URL` | opzionale; di default `instance/code_slides.sqlite3` |
+| `UPLOAD_FOLDER` | opzionale; di default `instance/uploads` |
+| `MAX_IMAGE_BYTES` | opzionale; default `5242880` (5 MB) |
+| `MAX_AUDIO_BYTES` | opzionale; default `10485760` (10 MB) |
 
 Il caricamento avviene con `python-dotenv` (`load_dotenv()` in `app/config.py`),
 quindi le variabili sono disponibili sia per l'app sia per i comandi CLI.
@@ -59,13 +62,19 @@ flask run --debug
 - `/` — home pubblica
 - `/auth/login` — login autore
 - `/studio/` — elenco dei propri deck e creazione di un nuovo deck
-- `/studio/decks/<id>` — editor della slide (miniature / codice / proprietà)
+- `/studio/decks/<id>` — editor (miniature / codice+commento+allegati / anteprima)
 
-L'editor carica CodeMirror 6, Shiki e SortableJS come moduli ESM da esm.sh
-tramite un import map con versioni pinnate: **serve connessione**, non ci sono
-pacchetti JS da installare e nessun bundler. Il salvataggio è automatico
-(`PATCH /studio/slides/<id>` e `PATCH /studio/decks/<id>`) con indicatore di
-stato; il tema dell'editor è fissato su `github-dark` (selettore temi in M3).
+L'editor carica CodeMirror 6, Shiki, `@shikijs/magic-move`, SortableJS, `marked`
+e `DOMPurify` come moduli ESM da esm.sh tramite un import map con versioni pinnate:
+**serve connessione**, non ci sono pacchetti JS da installare e nessun bundler.
+Il salvataggio è automatico (`PATCH /studio/slides/<id>`, `PATCH /studio/decks/<id>`)
+con indicatore di stato. L'anteprima anima la transizione dalla slide precedente
+alla corrente; dopo 1s di inattività ripete la transizione, in loop se l'opzione
+è attiva (default). Con `prefers-reduced-motion` il cambio è istantaneo.
+
+Gli allegati sono serviti da `/studio/assets/<id>` solo all'autore proprietario;
+una seconda immagine o un secondo audio sostituiscono il precedente. Il comando
+`flask cleanup-assets` elimina eventuali file orfani dalla cartella upload.
 
 ### Test
 
@@ -85,13 +94,14 @@ app/
   models.py        # User, Deck, Slide, Asset
   cli.py           # flask create-author
   auth/            # login/logout
-  studio/          # area autore: CRUD, autosave, riordino, duplica
+  studio/          # area autore: CRUD, autosave, allegati, riordino, duplica
   play/            # area pubblica (placeholder player)
+  uploads.py       # validazione, salvataggio e cleanup degli allegati
   templates/
-    studio/        # elenco deck ed editor a tre zone
+    studio/        # elenco deck ed editor con anteprima
   static/
-    editor.js      # CodeMirror, SortableJS, autosave e selettore Shiki
-    editor.css     # layout a tre zone e tema github-dark
+    editor.js      # CodeMirror, Magic Move, Markdown, upload, autosave
+    editor.css     # layout editor, temi e anteprima
 tests/
 instance/          # DB SQLite e upload (fuori da git)
 ```
@@ -103,9 +113,13 @@ instance/          # DB SQLite e upload (fuori da git)
 - **CDN:** dipendenze frontend via esm.sh con versioni pinnate in un import map;
   la demo richiede rete.
 - **Editor/rendering:** CodeMirror 6 per modificare, Shiki per anteprima/player;
-  tema `github-dark`. Magic Move userà `@shikijs/magic-move` (vecchio nome:
+  temi `github-dark`/`github-light` applicati a entrambi. Magic Move usa i sotto
+  moduli `/core` e `/renderer` di `@shikijs/magic-move` (vecchio nome:
   `shiki-magic-move`).
-- **Spike M0:** rinviato; validazione dell'animazione in M3.
+- **Commento:** `marked` + `DOMPurify` con sanitizzazione senza attributi e link.
+- **Allegati:** upsert per slide, UUID sul disco, validazione estensione/MIME/magic
+  bytes, limiti da `.env`; duplica slide copia i file, delete/sostituzione li rimuovono.
+- **Spike M0:** rinviato; validazione dell'animazione completata in M3.
 - **Credenziali autore:** file `.env` + `.env.example`, caricati con
   `python-dotenv`; password non passata argomento da riga di comando.
 - `next` dopo il login accetta solo URL relativi, per evitare redirect aperti

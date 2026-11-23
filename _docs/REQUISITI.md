@@ -108,9 +108,9 @@ Non è previsto alcun export video. L'export come file HTML autonomo scaricabile
 
 ## 5. Requisiti non funzionali
 
-- **Highlight coerente**: Shiki è l'unica fonte di stile per anteprima e player; CodeMirror 6 è usato solo per la modifica del testo, con tema allineato a `github-dark`. Stesso tema ovunque.
+- **Highlight coerente**: Shiki è l'unica fonte di stile per anteprima e player; CodeMirror 6 è usato solo per la modifica del testo. Il deck sceglie `github-dark` o `github-light` e lo stesso tema vale per editor, anteprima e player.
 - **Linguaggi**: tutti quelli di Shiki, con **caricamento lazy** della grammatica del linguaggio usato, per non pesare sul caricamento iniziale.
-- **Upload**: immagini png/jpg/webp fino a 5 MB; audio mp3/wav/ogg/webm fino a 20 MB. Nomi file generati dal server (UUID), mai fidarsi del nome originale.
+- **Upload**: immagini png/jpg/jpeg/webp/gif fino a 5 MB; audio mp3/wav/ogg/m4a fino a 10 MB. Limiti configurabili da `.env` (`MAX_IMAGE_BYTES`, `MAX_AUDIO_BYTES`). Validazione su estensione, MIME dichiarato e byte iniziali; nomi file generati dal server (UUID), mai fidarsi del nome originale.
 - **Sicurezza**: CSRF su tutte le POST, controllo di ownership su ogni risorsa, nessun path traversal, rendering del Markdown dei commenti con sanitizzazione (niente HTML grezzo non sicuro).
 - **Accessibilità**: navigazione completa da tastiera, contrasto adeguato nei temi, `aria-live` sul numero slide, rispetto di `prefers-reduced-motion` (animazione disattivata o ridotta).
 - **Prestazioni**: slide con codice fino a ~300 righe devono animare in modo fluido.
@@ -124,7 +124,7 @@ Non è previsto alcun export video. L'export come file HTML autonomo scaricabile
 - **Backend**: Flask, Flask-SQLAlchemy, Flask-Migrate, Flask-Login, Flask-WTF (CSRF), SQLite.
 - **Template**: Jinja2.
 - **Frontend**: JS vanilla (ES modules) o htmx per le interazioni semplici; **niente framework SPA**.
-- **Librerie JS**: CodeMirror 6, Shiki, `@shikijs/magic-move`, SortableJS (drag & drop).
+- **Librerie JS**: CodeMirror 6, Shiki, `@shikijs/magic-move` (sotto moduli `/core` e `/renderer`), SortableJS (drag & drop), `marked` + `DOMPurify` per il commento Markdown.
 - **Build JS**: **deciso con l'umano: nessun bundler e nessuna installazione di pacchetti JS nell'ambiente dev**. Le dipendenze frontend sono caricate come ES modules da CDN (**esm.sh**) con versioni pinnate in un import map. Il codice applicativo resta in `static/` come ES modules. La validazione del Magic Move prevista in M0 è rinviata a M3.
 - **Test**: pytest, Playwright.
 
@@ -140,7 +140,6 @@ app/
   uploads.py         # validazione e salvataggio file
   templates/
   static/
-frontend/            # sorgenti JS da bundlare
 migrations/
 tests/
 instance/            # db e uploads (fuori da git)
@@ -180,8 +179,11 @@ REQUISITI.md
 - *Accettazione*: si costruisce un deck di 10 slide con linguaggi diversi senza perdere dati.
 
 **M3, anteprima animata e allegati**
-- Anteprima live della transizione nell'editor; titolo, commento, upload immagine e audio con player.
-- *Accettazione*: allegati persistenti, validati e rimossi correttamente (file inclusi).
+- Anteprima live della transizione nell'editor; titolo, commento Markdown, upload immagine e audio con player, selettore del tema.
+- Layout: titolo/descrizione del deck nella nav (autosave); titolo slide e linguaggio nella toolbar sopra il codice; commento e controlli allegati sotto il codice; anteprima nella colonna destra con selettore tema.
+- Animazione: al cambio slide si anima da `precedente` a `corrente`; dopo 1s di inattività parte un replay limitato a quella coppia, ripetuto se "Loop" è attivo (predefinito) ed eseguito una sola volta se disattivato. La slide selezionata non cambia. Con `prefers-reduced-motion` il cambio è istantaneo.
+- Immagine sotto il codice animato in anteprima e nel futuro player. Duplica slide copia anche gli allegati; sostituzione e cancellazione rimuovono i file dal disco.
+- *Accettazione*: allegati persistenti, validati, accessibili solo all'autore e rimossi correttamente (file inclusi); commento sanitizzato; tema coerente; replay e reduced-motion verificati.
 
 **M4, pubblicazione e player visitatore**
 - Stato draft/published, URL `/play/<slug>`, player con Magic Move, vista testo in sola lettura con copia, barra di progressione e numero slide, audio.
@@ -209,16 +211,22 @@ REQUISITI.md
 | Editor vs rendering | CodeMirror 6 solo per modificare il testo; Shiki per anteprima e player. Tema fisso `github-dark` in M2, selettore temi in M3. |
 | Libreria animazione | `@shikijs/magic-move` (ex `shiki-magic-move`). |
 | Spike M0 | Rinviato: la validazione del Magic Move si fa in M3 con l'anteprima. |
+| Layout M3 | Nav con metadati deck editabili; toolbar slide sopra il codice; commento e allegati sotto; anteprima e tema a destra. |
+| Temi M3 | Solo `github-dark` e `github-light`, salvati su `Deck.theme` e applicati anche a CodeMirror. |
+| Commento | `marked` + `DOMPurify` da esm.sh; HTML sanitizzato senza attributi né link. |
+| Anteprima | `@shikijs/magic-move` serve i soli sotto moduli `/core` e `/renderer`; highlighter singleton con grammatiche lazy. |
+| Replay anteprima | Dopo 1s di inattività replay di `precedente → corrente`, Loop attivo di default. **Solo editor**: il player M4 resta senza autoplay. |
+| Immagine | Sotto il codice animato, sia in anteprima sia nel player. |
+| Allegati | Upsert per `kind`: il secondo upload sostituisce il primo e cancella il vecchio file. Duplica slide copia gli allegati con nuovi UUID. |
+| Cleanup file | Cancellazione sincrona su delete/sostituzione + comando `flask cleanup-assets` per gli orfani pregressi; nessuno sweep automatico all'avvio. |
 | Credenziali autore | `AUTHOR_EMAIL` e `AUTHOR_PASSWORD` in `.env` (gitignorato), caricati con `python-dotenv`; `.env.example` e README documentati. Nessuna password come argomento CLI. |
 
 ### Assunzioni dell'agent (da confermare o correggere nelle milestone successive)
 1. **Il visitatore è anonimo** e accede tramite link pubblico, senza account. Se serve un login anche per i visitatori, va definito prima di M4.
 2. **Gli autori si creano da CLI** (`flask create-author`), senza registrazione pubblica; credenziali lette da `.env`.
-3. **Un'immagine e un audio al massimo per slide.**
+3. **Un'immagine e un audio al massimo per slide** (confermato in M3: upsert per `kind`).
 4. **Nessun export HTML autonomo scaricabile** nel perimetro iniziale; si valuta dopo M4.
 5. **Un solo tema Shiki per deck**, scelto dall'autore da un elenco ristretto.
 
 ### Ancora aperte
-- Posizionamento dell'immagine nel player (sopra, a lato, sfondo): da decidere in M3 con un prototipo.
-- Elenco ristretto dei temi disponibili.
 - Strategia di deploy (locale, VPS, container).
