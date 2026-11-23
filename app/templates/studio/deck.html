@@ -6,24 +6,7 @@
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='editor.css') }}">
 <link rel="stylesheet" href="https://esm.sh/@shikijs/magic-move@4.6.0/style.css">
-<script type="importmap">
-{
-  "imports": {
-    "codemirror": "https://esm.sh/codemirror@6.0.2",
-    "@codemirror/state": "https://esm.sh/@codemirror/state@6.7.6",
-    "@codemirror/view": "https://esm.sh/@codemirror/view@6.43.15",
-    "@codemirror/language": "https://esm.sh/@codemirror/language@6.13.1",
-    "@lezer/highlight": "https://esm.sh/@lezer/highlight@1.2.5",
-    "@codemirror/legacy-modes/": "https://esm.sh/@codemirror/legacy-modes@6.5.5/",
-    "shiki": "https://esm.sh/shiki@4.6.0",
-    "@shikijs/magic-move/core": "https://esm.sh/@shikijs/magic-move@4.6.0/core",
-    "@shikijs/magic-move/renderer": "https://esm.sh/@shikijs/magic-move@4.6.0/renderer",
-    "marked": "https://esm.sh/marked@18.2.1",
-    "dompurify": "https://esm.sh/dompurify@3.5.0",
-    "sortablejs": "https://esm.sh/sortablejs@1.15.7"
-  }
-}
-</script>
+{% include "_importmap.html" %}
 {% endblock %}
 
 {% block nav_extra %}
@@ -33,6 +16,14 @@
   <label for="deck-description-field">Descrizione</label>
   <input id="deck-description-field" value="{{ deck.description }}">
   <span id="deck-save-status" class="save-status" role="status" aria-live="polite">Salvato</span>
+  <form method="post" action="{{ url_for('studio.set_deck_status', deck_id=deck.id) }}" class="inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="status" value="{{ 'draft' if deck.status == 'published' else 'published' }}">
+    <button type="submit">{{ 'Rendi bozza' if deck.status == 'published' else 'Pubblica' }}</button>
+  </form>
+  {% if deck.status == 'published' %}
+    <a href="{{ url_for('play.play_deck', slug=deck.slug) }}">Vedi pubblico</a>
+  {% endif %}
 </div>
 {% endblock %}
 

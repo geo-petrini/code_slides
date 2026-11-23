@@ -18,6 +18,14 @@
       <li>
         <a href="{{ url_for('studio.deck_detail', deck_id=deck.id) }}">{{ deck.title }}</a>
         <span class="muted">· {{ deck.status }} · {{ deck.slug }}</span>
+        {% if deck.status == 'published' %}
+          <a href="{{ url_for('play.play_deck', slug=deck.slug) }}">Vedi pubblico</a>
+        {% endif %}
+        <form method="post" action="{{ url_for('studio.set_deck_status', deck_id=deck.id) }}" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="status" value="{{ 'draft' if deck.status == 'published' else 'published' }}">
+          <button type="submit">{{ 'Rendi bozza' if deck.status == 'published' else 'Pubblica' }}</button>
+        </form>
         <form method="post" action="{{ url_for('studio.delete_deck', deck_id=deck.id) }}" class="inline">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" class="danger">Elimina</button>

@@ -23,6 +23,7 @@
 <body class="{% block body_class %}{% endblock %}">
   <nav aria-label="Navigazione principale">
     <a href="{{ url_for('play.home') }}">Code Slides</a>
+    <a href="{{ url_for('play.play_index') }}">Gallery</a>
     {% if current_user.is_authenticated %}
       <a href="{{ url_for('studio.index') }}">Studio</a>
       {% block nav_extra %}{% endblock %}

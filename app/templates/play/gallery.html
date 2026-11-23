@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Gallery · Code Slides{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='player.css') }}">
+{% endblock %}
+{% block content %}
+<section class="gallery">
+  <h1>Deck pubblicati</h1>
+  {% if decks %}
+    <div class="deck-cards">
+      {% for deck in decks %}
+        <article class="deck-card">
+          <h2>{{ deck.title }}</h2>
+          <p>{{ deck.description }}</p>
+          <a href="{{ url_for('play.play_deck', slug=deck.slug) }}">Guarda il deck</a>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted">Non ci sono ancora deck pubblicati.</p>
+  {% endif %}
+</section>
+{% endblock %}

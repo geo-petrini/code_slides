@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ deck.title }} · Player{% endblock %}
+{% block body_class %}player-page{% endblock %}
+{% block main_class %}player-main{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='player.css') }}">
+<link rel="stylesheet" href="https://esm.sh/@shikijs/magic-move@4.6.0/style.css">
+{% include "_importmap.html" %}
+{% endblock %}
+
+{% block content %}
+<div class="player" data-theme="{{ deck.theme }}">
+  <header class="player-header">
+    <h1>{{ deck.title }}</h1>
+    <h2 id="player-slide-title"></h2>
+    <div class="player-progress-row">
+      <span id="player-counter" role="status" aria-live="polite">1 / 1</span>
+      <div class="player-progress" aria-hidden="true"><div id="player-progress-bar"></div></div>
+    </div>
+  </header>
+
+  <div id="player-code" class="player-code preview-code shiki-magic-move-container" aria-label="Codice animato"></div>
+
+  <div class="player-actions">
+    <button type="button" id="player-prev" aria-label="Slide precedente">← Indietro</button>
+    <button type="button" id="player-next" aria-label="Slide successiva">Avanti →</button>
+    <button type="button" id="player-copy">Copia codice</button>
+    <span id="player-copy-status" class="muted" role="status" aria-live="polite"></span>
+  </div>
+
+  <div id="player-comment" class="comment-preview" aria-label="Commento"></div>
+
+  <div id="player-image-wrap" class="preview-image-wrap" hidden>
+    <img id="player-image" alt="Immagine della slide">
+    <button type="button" id="player-image-zoom" class="image-zoom" hidden>Ingrandisci immagine</button>
+  </div>
+
+  <div id="player-audio-wrap" class="preview-audio-wrap" hidden>
+    <audio id="player-audio" class="slide-audio" controls preload="none"></audio>
+  </div>
+
+  <dialog id="image-modal" class="image-modal" aria-label="Immagine ingrandita">
+    <button type="button" id="image-modal-close" class="image-modal-close" aria-label="Chiudi immagine">✕</button>
+    <img id="image-modal-img" alt="Immagine ingrandita">
+  </dialog>
+
+  <script type="application/json" id="slides-data">{{ slides_payload|tojson }}</script>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='player.js') }}"></script>
+{% endblock %}

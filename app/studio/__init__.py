@@ -40,6 +40,7 @@ _JSON_FIELDS = ("title", "code", "language", "comment")
 _MAX_CODE_CHARS = 200_000
 THEMES = ("github-dark", "github-light")
 ASSET_KINDS = ("image", "audio")
+DECK_STATUSES = ("draft", "published")
 
 
 def get_owned_deck(deck_id):
@@ -221,6 +222,23 @@ def update_deck(deck_id):
     return jsonify(
         ok=True, id=deck.id, title=deck.title, slug=deck.slug, theme=deck.theme
     )
+
+
+@studio_bp.route("/decks/<int:deck_id>/status", methods=["POST"])
+@login_required
+def set_deck_status(deck_id):
+    """Pubblica o ritira un deck; lo slug resta immutabile."""
+    deck = get_owned_deck(deck_id)
+    status = request.form.get("status", "")
+    if status not in DECK_STATUSES:
+        return _bad_request("Stato del deck non valido.")
+    deck.status = status
+    db.session.commit()
+    flash(
+        "Deck pubblicato." if status == "published" else "Deck tornato in bozza.",
+        "info",
+    )
+    return redirect(request.referrer or url_for("studio.index"))
 
 
 @studio_bp.route("/decks/<int:deck_id>/delete", methods=["POST"])

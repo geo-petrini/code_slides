@@ -1,0 +1,144 @@
+from pathlib import Path
+
+from app.extensions import db
+
+from test_assets import PNG, upload
+from test_studio import login, new_slide
+
+
+def publish(deck):
+    deck.status = "published"
+    db.session.commit()
+
+
+def test_gallery_mostra_solo_deck_pubblicati(client, deck_of_a, deck_of_b):
+    publish(deck_of_a)
+
+    page = client.get("/play/")
+
+    assert page.status_code == 200
+    assert b"Deck di A" in page.data
+    assert b'href="/play/deck-di-a"' in page.data
+    assert b"Deck di B" not in page.data
+    assert b"deck-di-b" not in page.data
+
+
+def test_player_pubblico_contiene_payload_e_import_map(client, deck_of_a):
+    publish(deck_of_a)
+    login(client)
+    first = new_slide(client, deck_of_a.id, language="javascript")
+    client.patch(
+        f"/studio/slides/{first['id']}",
+        json={
+            "title": "Prima slide",
+            "code": "const x = 1;",
+            "comment": "**nota**",
+        },
+    )
+    slide = new_slide(client, deck_of_a.id)
+    client.patch(f"/studio/slides/{slide['id']}", json={"code": "print('ciao')"})
+    upload(client, slide["id"], "image", PNG, "shot.png", "image/png")
+    client.post("/auth/logout")
+
+    page = client.get("/play/deck-di-a")
+
+    assert page.status_code == 200
+    assert b'id="slides-data"' in page.data
+    assert b'id="player-code"' in page.data
+    assert b'player.js' in page.data
+    assert b"shiki@4.6.0" in page.data
+    assert b"const x = 1;" in page.data
+    assert b"/play/assets/" in page.data
+    assert b"/studio/assets/" not in page.data
+
+
+def test_player_bozza_e_404_per_visitatori_e_altri_autori(
+    client, deck_of_a, author_b
+):
+    assert client.get("/play/deck-di-a").status_code == 404
+
+    login(client, "b@example.com", "password-b")
+    assert client.get("/play/deck-di-a").status_code == 404
+
+    client.post("/auth/logout")
+    login(client)
+    assert client.get("/play/deck-di-a").status_code == 200
+
+
+def test_asset_pubblico_servito_ai_visitatori_solo_fino_al_unpublish(
+    client, app, deck_of_a
+):
+    login(client)
+    slide = new_slide(client, deck_of_a.id)
+    response = upload(client, slide["id"], "image", PNG, "shot.png", "image/png")
+    asset = response.get_json()["asset"]
+    assert asset["url"].startswith("/studio/assets/")
+
+    public_url = f"/play/assets/{asset['id']}"
+    assert client.get(public_url).status_code == 200  # autore vede la propria bozza
+    client.post("/auth/logout")
+    assert client.get(public_url).status_code == 404
+
+    publish(deck_of_a)
+    public_page = client.get(public_url)
+    assert public_page.status_code == 200
+    assert public_page.data == PNG
+    assert public_page.headers["Cache-Control"] == "private, no-store"
+
+    login(client)
+    response = client.post(
+        f"/studio/decks/{deck_of_a.id}/status", data={"status": "draft"}
+    )
+    assert response.status_code == 302
+    client.post("/auth/logout")
+    assert client.get(public_url).status_code == 404
+
+
+def test_publish_e_unpublish_preservano_slug_e_sono_protetti(client, deck_of_a):
+    client.post("/auth/login", data={"email": "a@example.com", "password": "password-a"})
+    url = f"/studio/decks/{deck_of_a.id}/status"
+
+    assert client.post(url, data={"status": "published"}).status_code == 302
+    db.session.refresh(deck_of_a)
+    assert deck_of_a.status == "published"
+    assert deck_of_a.slug == "deck-di-a"
+
+    assert client.post(url, data={"status": "bozza"}).status_code == 302
+    db.session.refresh(deck_of_a)
+    assert deck_of_a.status == "published"
+
+    assert client.post(url, data={"status": "draft"}).status_code == 302
+    db.session.refresh(deck_of_a)
+    assert deck_of_a.status == "draft"
+
+    client.post("/auth/logout")
+    anonymous = client.post(url, data={"status": "published"})
+    assert anonymous.status_code == 302
+    assert "/auth/login" in anonymous.headers["Location"]
+
+
+def test_csrf_su_publish(csrf_client):
+    response = csrf_client.post("/studio/decks/1/status", data={"status": "published"})
+    assert response.status_code == 400
+
+
+def test_studio_mostra_controllo_pubblicazione(client, deck_of_a):
+    login(client)
+    page = client.get(f"/studio/decks/{deck_of_a.id}")
+
+    assert page.status_code == 200
+    assert f'action="/studio/decks/{deck_of_a.id}/status"'.encode() in page.data
+    assert b'name="status" value="published"' in page.data
+    assert b"Pubblica" in page.data
+
+    publish(deck_of_a)
+    page = client.get("/studio/")
+    assert b'name="status" value="draft"' in page.data
+    assert b'href="/play/deck-di-a"' in page.data
+
+
+def test_player_non_ha_replay_automatico():
+    source = Path(__file__).resolve().parents[1] / "app" / "static" / "player.js"
+    code = source.read_text(encoding="utf-8")
+    assert "setInterval" not in code
+    assert "setTimeout" not in code
