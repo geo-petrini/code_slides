@@ -49,6 +49,30 @@ def test_editor_a_tre_zone_con_moduli_pinnati(client, deck_of_a):
     assert b'id="slide-language-field"' in page.data
     assert b"https://esm.sh/shiki@4.6.0" in page.data
     assert b"https://esm.sh/codemirror@6.0.2" in page.data
+    assert b"https://esm.sh/@shikijs/magic-move@4.6.0/core" in page.data
+    assert b"https://esm.sh/@shikijs/magic-move@4.6.0/renderer" in page.data
+    assert b"https://esm.sh/marked@18.2.1" in page.data
+    assert b"https://esm.sh/dompurify@3.5.0" in page.data
+
+
+def test_editor_m3_con_tema_anteprima_e_allegati(client, deck_of_a):
+    login(client)
+    deck_of_a.theme = "github-light"
+    db.session.commit()
+
+    page = client.get(f"/studio/decks/{deck_of_a.id}")
+
+    assert page.status_code == 200
+    assert b'data-theme="github-light"' in page.data
+    for field in (
+        "deck-title-field", "deck-description-field", "deck-save-status",
+        "preview-code", "preview-loop", "deck-theme-field",
+        "comment-preview", "image-upload-field", "audio-upload-field",
+        "slide-audio",
+    ):
+        assert f'id="{field}"'.encode() in page.data, field
+    assert b'<option value="github-light">' in page.data
+    assert b'<option value="github-dark">' in page.data
 
 
 def test_aggiunta_e_autosave_slide(client, deck_of_a):

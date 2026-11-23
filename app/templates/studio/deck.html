@@ -5,6 +5,7 @@
 
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='editor.css') }}">
+<link rel="stylesheet" href="https://esm.sh/@shikijs/magic-move@4.6.0/style.css">
 <script type="importmap">
 {
   "imports": {
@@ -15,15 +16,30 @@
     "@lezer/highlight": "https://esm.sh/@lezer/highlight@1.2.5",
     "@codemirror/legacy-modes/": "https://esm.sh/@codemirror/legacy-modes@6.5.5/",
     "shiki": "https://esm.sh/shiki@4.6.0",
+    "@shikijs/magic-move/core": "https://esm.sh/@shikijs/magic-move@4.6.0/core",
+    "@shikijs/magic-move/renderer": "https://esm.sh/@shikijs/magic-move@4.6.0/renderer",
+    "marked": "https://esm.sh/marked@18.2.1",
+    "dompurify": "https://esm.sh/dompurify@3.5.0",
     "sortablejs": "https://esm.sh/sortablejs@1.15.7"
   }
 }
 </script>
 {% endblock %}
 
+{% block nav_extra %}
+<div class="nav-deck">
+  <label for="deck-title-field">Titolo deck</label>
+  <input id="deck-title-field" value="{{ deck.title }}" maxlength="255">
+  <label for="deck-description-field">Descrizione</label>
+  <input id="deck-description-field" value="{{ deck.description }}">
+  <span id="deck-save-status" class="save-status" role="status" aria-live="polite">Salvato</span>
+</div>
+{% endblock %}
+
 {% block content %}
 <div class="editor"
      data-deck-id="{{ deck.id }}"
+     data-theme="{{ deck.theme }}"
      data-csrf-token="{{ csrf_token() }}">
   <aside class="thumbnails" aria-label="Miniature delle slide">
     <div class="pane-header">
@@ -46,29 +62,54 @@
     <p class="muted hint" id="empty-slides" {% if deck.slides %}hidden{% endif %}>Nessuna slide. Aggiungine una per iniziare.</p>
   </aside>
 
-  <section class="editor-pane" aria-label="Editor del codice">
+  <section class="editor-pane" aria-label="Editor della slide">
     <div class="editor-toolbar">
-      <label for="deck-title-field">Titolo deck</label>
-      <input id="deck-title-field" value="{{ deck.title }}" maxlength="255">
-      <label for="deck-description-field">Descrizione</label>
-      <input id="deck-description-field" value="{{ deck.description }}">
+      <label for="slide-title-field">Titolo slide</label>
+      <input id="slide-title-field" maxlength="255">
+      <label for="slide-language-field">Linguaggio</label>
+      <select id="slide-language-field"></select>
       <div class="save-group">
         <span id="save-status" class="save-status" role="status" aria-live="polite">Salvato</span>
         <button type="button" class="save-info" title="Il codice viene salvato automaticamente. Codice e linguaggio sono salvati come testo semplice." aria-label="Informazioni sul salvataggio">ⓘ</button>
       </div>
     </div>
     <div id="code-editor" class="code-editor" aria-label="Codice della slide"></div>
+    <div class="slide-comments">
+      <label for="slide-comment-field">Commento</label>
+      <textarea id="slide-comment-field" rows="4" placeholder="Markdown: **grassetto**, *corsivo*, `codice`, elenchi"></textarea>
+      <div id="comment-preview" class="comment-preview" aria-label="Anteprima del commento"></div>
+    </div>
+    <div class="slide-attachments">
+      <div class="attachment">
+        <label for="image-upload-field">Immagine</label>
+        <input type="file" id="image-upload-field" accept="image/png,image/jpeg,image/webp,image/gif">
+        <button type="button" id="image-remove" class="attachment-remove" hidden>Rimuovi immagine</button>
+      </div>
+      <div class="attachment">
+        <label for="audio-upload-field">Audio</label>
+        <input type="file" id="audio-upload-field" accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4">
+        <button type="button" id="audio-remove" class="attachment-remove" hidden>Rimuovi audio</button>
+      </div>
+      <audio id="slide-audio" class="slide-audio" controls hidden></audio>
+    </div>
   </section>
 
-  <aside class="properties" aria-label="Proprietà della slide">
-    <h2>Proprietà slide</h2>
-    <label for="slide-title-field">Titolo</label>
-    <input id="slide-title-field" maxlength="255">
-    <label for="slide-language-field">Linguaggio</label>
-    <select id="slide-language-field"></select>
-    <label for="slide-comment-field">Commento</label>
-    <textarea id="slide-comment-field" rows="8"></textarea>
-    <p class="muted">Immagine, audio e anteprima animata arrivano in M3.</p>
+  <aside class="preview-pane" aria-label="Anteprima animata">
+    <div class="pane-header">
+      <h2>Anteprima</h2>
+      <label class="loop-toggle"><input type="checkbox" id="preview-loop" checked> Loop</label>
+    </div>
+    <div id="preview-code" class="preview-code" aria-label="Codice animato"></div>
+    <div id="preview-image-wrap" class="preview-image-wrap" hidden>
+      <img id="preview-image" alt="Immagine della slide">
+    </div>
+    <div class="theme-control">
+      <label for="deck-theme-field">Tema</label>
+      <select id="deck-theme-field">
+        <option value="github-dark">Scuro</option>
+        <option value="github-light">Chiaro</option>
+      </select>
+    </div>
   </aside>
 </div>
 

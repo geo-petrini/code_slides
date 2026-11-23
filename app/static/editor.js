@@ -12,6 +12,7 @@ import Sortable from "sortablejs";
 const root = document.querySelector(".editor[data-deck-id]");
 const deckId = Number(root.dataset.deckId);
 const csrfToken = root.dataset.csrfToken;
+let deckTheme = root.dataset.theme || "github-dark";
 
 const listEl = document.getElementById("slide-list");
 const addButton = document.getElementById("add-slide");
@@ -19,10 +20,22 @@ const emptyNote = document.getElementById("empty-slides");
 const titleField = document.getElementById("slide-title-field");
 const languageField = document.getElementById("slide-language-field");
 const commentField = document.getElementById("slide-comment-field");
+const commentPreview = document.getElementById("comment-preview");
 const deckTitleField = document.getElementById("deck-title-field");
 const deckDescriptionField = document.getElementById("deck-description-field");
+const deckThemeField = document.getElementById("deck-theme-field");
 const statusEl = document.getElementById("save-status");
+const deckStatusEl = document.getElementById("deck-save-status");
 const codeHost = document.getElementById("code-editor");
+const previewCodeEl = document.getElementById("preview-code");
+const previewImageEl = document.getElementById("preview-image");
+const previewImageWrap = document.getElementById("preview-image-wrap");
+const loopToggle = document.getElementById("preview-loop");
+const imageField = document.getElementById("image-upload-field");
+const audioField = document.getElementById("audio-upload-field");
+const imageRemove = document.getElementById("image-remove");
+const audioRemove = document.getElementById("audio-remove");
+const audioEl = document.getElementById("slide-audio");
 
 let slides = JSON.parse(document.getElementById("slides-data").textContent || "[]");
 let activeId = slides.length ? slides[0].id : null;
@@ -32,8 +45,24 @@ let deckTimer = null;
 let pendingSlide = {};
 let pendingDeck = {};
 
+// Snapshot usati dall'anteprima: transitionFrom è la slide precedente,
+// transitionTo quella corrente (con il codice via via modificato).
+let transitionFrom = null;
+let transitionTo = null;
+let previewTimer = null;
+let loopTimer = null;
+let previewQueue = Promise.resolve();
+let highlighter = null;
+let coreApi = null;
+let renderer = null;
+let bundledLanguages = null;
+let markedLib = null;
+let purifyLib = null;
+
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 // Mappa Shiki -> legacy mode di CodeMirror. I linguaggi non presenti qui
-// restano testo semplice in editor; Shiki li colorerà in anteprima/player (M3).
+// restano testo semplice in editor; Shiki li colora in anteprima/player.
 const CODEMIRROR_MODES = {
   python: ["python/python", "python"],
   py: ["python/python", "python"],
@@ -79,20 +108,25 @@ const FALLBACK_LANGUAGES = [
 ];
 
 const languageCompartment = new Compartment();
+const themeCompartment = new Compartment();
 const parserCache = new Map();
 
 function setStatus(kind, message) {
-  statusEl.textContent = message;
-  statusEl.classList.toggle("is-saving", kind === "saving");
-  statusEl.classList.toggle("is-error", kind === "error");
+  for (const el of [statusEl, deckStatusEl]) {
+    if (!el) continue;
+    el.textContent = message;
+    el.classList.toggle("is-saving", kind === "saving");
+    el.classList.toggle("is-error", kind === "error");
+  }
 }
 
 async function api(url, options = {}) {
+  const isForm = options.body instanceof FormData;
   const response = await fetch(url, {
     ...options,
     headers: {
       "X-CSRFToken": csrfToken,
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(options.body && !isForm ? { "Content-Type": "application/json" } : {}),
       ...(options.headers || {}),
     },
   });
@@ -159,18 +193,64 @@ const githubDarkHighlight = HighlightStyle.define([
   { tag: tags.invalid, color: "#ff7b72" },
 ]);
 
+const githubLightTheme = EditorView.theme(
+  {
+    "&": { backgroundColor: "#ffffff", color: "#24292f", height: "100%" },
+    ".cm-content": { caretColor: "#24292f" },
+    ".cm-gutters": { backgroundColor: "#ffffff", color: "#6e7781", border: "none" },
+    ".cm-activeLine": { backgroundColor: "#f6f8fa" },
+    ".cm-activeLineGutter": { backgroundColor: "#f6f8fa" },
+    ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": {
+      backgroundColor: "#b6d7ff",
+    },
+    "&.cm-focused": { outline: "none" },
+  },
+  { dark: false },
+);
+
+const githubLightHighlight = HighlightStyle.define([
+  { tag: [tags.keyword, tags.modifier, tags.controlKeyword], color: "#cf222e" },
+  { tag: [tags.string, tags.special(tags.string)], color: "#0a3069" },
+  { tag: [tags.comment, tags.lineComment, tags.blockComment], color: "#6e7781", fontStyle: "italic" },
+  { tag: [tags.number, tags.bool, tags.null], color: "#0550ae" },
+  { tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], color: "#8250df" },
+  { tag: [tags.typeName, tags.className, tags.namespace], color: "#953800" },
+  { tag: [tags.propertyName, tags.attributeName], color: "#0550ae" },
+  { tag: [tags.operator, tags.punctuation], color: "#24292f" },
+  { tag: tags.invalid, color: "#cf222e" },
+]);
+
+function editorTheme(theme) {
+  return theme === "github-light"
+    ? [githubLightTheme, syntaxHighlighting(githubLightHighlight)]
+    : [githubDarkTheme, syntaxHighlighting(githubDarkHighlight)];
+}
+
+function applyTheme(theme) {
+  deckTheme = theme;
+  document.body.dataset.theme = theme;
+  root.dataset.theme = theme;
+  view.dispatch({ effects: themeCompartment.reconfigure(editorTheme(theme)) });
+}
+
+document.body.dataset.theme = deckTheme;
+
 const view = new EditorView({
   parent: codeHost,
   state: EditorState.create({
     doc: activeId ? slides.find((slide) => slide.id === activeId).code : "",
     extensions: [
       basicSetup,
-      githubDarkTheme,
-      syntaxHighlighting(githubDarkHighlight),
+      themeCompartment.of(editorTheme(deckTheme)),
       languageCompartment.of([]),
       EditorView.updateListener.of((update) => {
         if (update.docChanged && !loadingSlide && activeId) {
-          queueSlideSave({ code: update.state.doc.toString() });
+          const code = update.state.doc.toString();
+          const slide = activeSlide();
+          if (slide) slide.code = code;
+          transitionTo = { code, language: languageField.value };
+          queueSlideSave({ code });
+          resetPreviewTimers();
         }
       }),
     ],
@@ -179,6 +259,17 @@ const view = new EditorView({
 
 function activeSlide() {
   return slides.find((slide) => slide.id === activeId) || null;
+}
+
+function slideSnapshot(slide) {
+  if (!slide) return { code: "", language: "python" };
+  return { code: slide.code || "", language: slide.language || "python" };
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[char]));
 }
 
 function renderList() {
@@ -202,12 +293,6 @@ function renderList() {
   emptyNote.hidden = slides.length > 0;
 }
 
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  }[char]));
-}
-
 function ensureLanguageOption(language) {
   if (![...languageField.options].some((option) => option.value === language)) {
     const option = document.createElement("option");
@@ -217,25 +302,177 @@ function ensureLanguageOption(language) {
   }
 }
 
+function assetFor(kind) {
+  return activeSlide()?.assets?.find((asset) => asset.kind === kind) || null;
+}
+
+function renderAttachments() {
+  const image = assetFor("image");
+  previewImageWrap.hidden = !image;
+  if (image) previewImageEl.src = image.url;
+  else previewImageEl.removeAttribute("src");
+  imageRemove.hidden = !image;
+
+  const audio = assetFor("audio");
+  audioRemove.hidden = !audio;
+  audioEl.hidden = !audio;
+  if (audio) {
+    const absolute = new URL(audio.url, location.href).href;
+    if (audioEl.src !== absolute) audioEl.src = audio.url;
+  } else {
+    audioEl.pause();
+    audioEl.removeAttribute("src");
+    audioEl.load();
+  }
+}
+
+function renderComment() {
+  const raw = commentField.value || "";
+  if (!markedLib || !purifyLib) {
+    commentPreview.textContent = raw;
+    return;
+  }
+  const html = markedLib.parse(raw, { breaks: true, gfm: true });
+  // Nessun attributo e nessun link: il commento resta testo formattato sicuro.
+  commentPreview.innerHTML = purifyLib.sanitize(html, {
+    ALLOWED_TAGS: [
+      "p", "br", "strong", "em", "del", "code", "pre",
+      "ul", "ol", "li", "blockquote", "h1", "h2", "h3",
+    ],
+    ALLOWED_ATTR: [],
+  });
+}
+
+async function initMarkdown() {
+  try {
+    const [markedModule, purifyModule] = await Promise.all([
+      import("marked"),
+      import("dompurify"),
+    ]);
+    markedLib = markedModule.marked;
+    purifyLib = purifyModule.default;
+    renderComment();
+  } catch (error) {
+    console.error("Markdown non disponibile", error);
+    commentPreview.textContent = commentField.value || "";
+  }
+}
+
+async function keyedTokens(snapshot) {
+  const language = bundledLanguages && !(snapshot.language in bundledLanguages)
+    ? "text"
+    : snapshot.language;
+  if (!highlighter.getLoadedLanguages().includes(language)) {
+    await highlighter.loadLanguage(language);
+  }
+  return coreApi.codeToKeyedTokens(highlighter, snapshot.code, {
+    lang: language,
+    theme: deckTheme,
+  });
+}
+
+async function previewChange(from, to, animate) {
+  if (!highlighter || !renderer || !to) return;
+  const fromTokens = await keyedTokens(from || { code: "", language: "python" });
+  const toTokens = await keyedTokens(to);
+  if (animate && !reducedMotion) {
+    // Si riparte dallo snapshot precedente, poi si anima verso quello corrente.
+    renderer.replace(fromTokens);
+    await renderer.render(coreApi.syncTokenKeys(fromTokens, toTokens).to);
+  } else {
+    renderer.replace(toTokens);
+  }
+}
+
+// Le transizioni vengono eseguite una alla volta: chiamate sovrapposte
+// (cambio slide, replay, cambio tema) non devono annullarsi a vicenda.
+function requestPreview(from, to, animate) {
+  const source = from ? { ...from } : null;
+  const target = to ? { ...to } : null;
+  previewQueue = previewQueue
+    .then(() => previewChange(source, target, animate))
+    .catch((error) => console.error("Anteprima non disponibile", error));
+  return previewQueue;
+}
+
+function stopPreviewTimers() {
+  clearTimeout(previewTimer);
+  clearInterval(loopTimer);
+  previewTimer = null;
+  loopTimer = null;
+}
+
+function startReplay() {
+  if (reducedMotion || !transitionTo) return;
+  const run = () => requestPreview(transitionFrom, transitionTo, true);
+  run();
+  if (loopToggle.checked) loopTimer = setInterval(run, 1600);
+}
+
+function resetPreviewTimers() {
+  stopPreviewTimers();
+  if (!reducedMotion && transitionTo) {
+    previewTimer = setTimeout(startReplay, 1000);
+  }
+}
+
+async function initPreview() {
+  try {
+    const [shikiModule, coreModule, rendererModule] = await Promise.all([
+      import("shiki"),
+      import("@shikijs/magic-move/core"),
+      import("@shikijs/magic-move/renderer"),
+    ]);
+    bundledLanguages = shikiModule.bundledLanguages;
+    coreApi = coreModule;
+    highlighter = await shikiModule.createHighlighter({
+      themes: ["github-dark", "github-light"],
+      langs: ["text"],
+    });
+    renderer = new rendererModule.MagicMoveRenderer(previewCodeEl, {
+      duration: 500,
+      stagger: 0,
+    });
+    await requestPreview(transitionFrom, transitionTo, false);
+  } catch (error) {
+    console.error("Anteprima non disponibile", error);
+    previewCodeEl.textContent = "Anteprima non disponibile.";
+  }
+}
+
 function showSlide(slideId) {
   const slide = slides.find((item) => item.id === slideId);
-  if (!slide) return;
-  activeId = slide.id;
+  audioEl.pause();
+  const previous = slide ? slideSnapshot(activeSlide()) : null;
+  activeId = slide ? slide.id : null;
   loadingSlide = true;
-  titleField.value = slide.title || "";
-  commentField.value = slide.comment || "";
-  ensureLanguageOption(slide.language || "python");
-  languageField.value = slide.language || "python";
+  titleField.value = slide?.title || "";
+  commentField.value = slide?.comment || "";
+  if (slide) ensureLanguageOption(slide.language || "python");
+  languageField.value = slide?.language || "python";
   view.dispatch({
-    changes: { from: 0, to: view.state.doc.length, insert: slide.code || "" },
+    changes: { from: 0, to: view.state.doc.length, insert: slide?.code || "" },
   });
   loadingSlide = false;
   renderList();
+  renderComment();
+  renderAttachments();
   applyLanguage(languageField.value);
+
+  transitionFrom = previous;
+  transitionTo = slideSnapshot(slide);
+  stopPreviewTimers();
+  if (reducedMotion) {
+    requestPreview(null, transitionTo, false);
+  } else {
+    requestPreview(previous, transitionTo, true);
+    previewTimer = setTimeout(startReplay, 1000);
+  }
 }
 
 async function selectSlide(slideId) {
   if (slideId === activeId) return;
+  audioEl.pause();
   await flushSlide();
   showSlide(slideId);
 }
@@ -293,6 +530,40 @@ async function flushDeck() {
   }
 }
 
+async function uploadAsset(kind, file) {
+  if (!file || !activeId) return;
+  const form = new FormData();
+  form.append("kind", kind);
+  form.append("file", file);
+  try {
+    const data = await api(`/studio/slides/${activeId}/assets`, {
+      method: "POST",
+      body: form,
+    });
+    slides = data.slides;
+    renderAttachments();
+    setStatus("saved", "Salvato");
+  } catch (error) {
+    setStatus("error", "Caricamento non riuscito");
+    console.error(error);
+  }
+}
+
+async function removeAsset(kind) {
+  if (!activeId) return;
+  try {
+    const data = await api(`/studio/slides/${activeId}/assets/${kind}`, {
+      method: "DELETE",
+    });
+    slides = data.slides;
+    renderAttachments();
+    setStatus("saved", "Salvato");
+  } catch (error) {
+    setStatus("error", "Rimozione non riuscita");
+    console.error(error);
+  }
+}
+
 async function refreshSlides(newActiveId) {
   const data = await api(`/studio/decks/${deckId}/slides`);
   slides = data.slides;
@@ -306,16 +577,58 @@ async function refreshSlides(newActiveId) {
   }
 }
 
-titleField.addEventListener("input", () => queueSlideSave({ title: titleField.value }));
-commentField.addEventListener("input", () => queueSlideSave({ comment: commentField.value }));
+titleField.addEventListener("input", () => {
+  const slide = activeSlide();
+  if (slide) slide.title = titleField.value;
+  queueSlideSave({ title: titleField.value });
+  renderList();
+  resetPreviewTimers();
+});
+commentField.addEventListener("input", () => {
+  const slide = activeSlide();
+  if (slide) slide.comment = commentField.value;
+  queueSlideSave({ comment: commentField.value });
+  renderComment();
+  resetPreviewTimers();
+});
 languageField.addEventListener("change", () => {
+  const slide = activeSlide();
+  if (slide) slide.language = languageField.value;
+  transitionTo = { code: view.state.doc.toString(), language: languageField.value };
   queueSlideSave({ language: languageField.value });
   applyLanguage(languageField.value);
+  resetPreviewTimers();
 });
-deckTitleField.addEventListener("input", () => queueDeckSave({ title: deckTitleField.value }));
+deckTitleField.addEventListener("input", () =>
+  queueDeckSave({ title: deckTitleField.value }),
+);
 deckDescriptionField.addEventListener("input", () =>
   queueDeckSave({ description: deckDescriptionField.value }),
 );
+deckThemeField.addEventListener("change", () => {
+  const theme = deckThemeField.value;
+  queueDeckSave({ theme });
+  applyTheme(theme);
+  stopPreviewTimers();
+  requestPreview(transitionTo, transitionTo, false);
+  previewTimer = setTimeout(startReplay, 1000);
+});
+loopToggle.addEventListener("change", () => {
+  stopPreviewTimers();
+  if (loopToggle.checked && !reducedMotion) {
+    previewTimer = setTimeout(startReplay, 1000);
+  }
+});
+imageField.addEventListener("change", () => {
+  uploadAsset("image", imageField.files[0]);
+  imageField.value = "";
+});
+audioField.addEventListener("change", () => {
+  uploadAsset("audio", audioField.files[0]);
+  audioField.value = "";
+});
+imageRemove.addEventListener("click", () => removeAsset("image"));
+audioRemove.addEventListener("click", () => removeAsset("audio"));
 
 addButton.addEventListener("click", async () => {
   try {
@@ -393,14 +706,18 @@ Sortable.create(listEl, {
   },
 });
 
+deckThemeField.value = deckTheme;
 renderList();
 showSlide(activeId);
+initMarkdown();
+initPreview();
 
 import("shiki")
-  .then(({ bundledLanguages }) => {
-    const languages = Object.keys(bundledLanguages).sort();
+  .then(({ bundledLanguages: languages }) => {
+    bundledLanguages = languages;
+    const names = Object.keys(languages).sort();
     languageField.replaceChildren();
-    for (const language of languages) {
+    for (const language of names) {
       const option = document.createElement("option");
       option.value = language;
       option.textContent = language;
