@@ -11,23 +11,35 @@ import unicodedata
 from flask import (
     Blueprint,
     abort,
+    current_app,
     flash,
     jsonify,
     redirect,
     render_template,
     request,
+    send_from_directory,
     url_for,
 )
 from flask_login import current_user, login_required
 
 from ..extensions import db
-from ..models import Deck, Slide
+from ..models import Asset, Deck, Slide
+from ..uploads import (
+    cleanup_deck_files,
+    cleanup_slide_files,
+    copy_file,
+    remove_file,
+    safe_name,
+    save_upload,
+)
 
 studio_bp = Blueprint("studio", __name__, url_prefix="/studio")
 
 _LANGUAGE_RE = re.compile(r"^[A-Za-z0-9_+.#-]{1,64}$")
 _JSON_FIELDS = ("title", "code", "language", "comment")
 _MAX_CODE_CHARS = 200_000
+THEMES = ("github-dark", "github-light")
+ASSET_KINDS = ("image", "audio")
 
 
 def get_owned_deck(deck_id):
@@ -65,7 +77,11 @@ def _json_body():
 
 
 def _bad_request(message):
-    if request.path.startswith("/studio/api/") or request.is_json:
+    if (
+        request.path.startswith("/studio/api/")
+        or "/assets" in request.path
+        or request.is_json
+    ):
         return jsonify(ok=False, error=message), 400
     flash(message, "error")
     return redirect(request.referrer or url_for("studio.index"))
@@ -94,7 +110,7 @@ def _clean_text(value, field):
         return ""
     if not isinstance(value, str):
         raise ValueError(f"{field} deve essere una stringa")
-    value = value.strip() if field in ("title", "language") else value
+    value = value.strip() if field in ("title", "language", "theme") else value
     if field == "title" and len(value) > 255:
         raise ValueError("Il titolo è troppo lungo")
     if field == "language":
@@ -113,6 +129,17 @@ def _apply_slide_fields(slide, data):
     return updates
 
 
+def _asset_payload(asset):
+    return {
+        "id": asset.id,
+        "kind": asset.kind,
+        "mime": asset.mime,
+        "size_bytes": asset.size_bytes,
+        "original_name": asset.original_name,
+        "url": url_for("studio.serve_asset", asset_id=asset.id),
+    }
+
+
 def _slide_payload(slide):
     return {
         "id": slide.id,
@@ -121,6 +148,7 @@ def _slide_payload(slide):
         "code": slide.code,
         "language": slide.language,
         "comment": slide.comment,
+        "assets": [_asset_payload(asset) for asset in slide.assets],
     }
 
 
@@ -181,17 +209,25 @@ def update_deck(deck_id):
             deck.title = title
         if "description" in data:
             deck.description = _clean_text(data["description"], "description")
+        if "theme" in data:
+            theme = _clean_text(data["theme"], "theme")
+            if theme not in THEMES:
+                raise ValueError("Tema non valido")
+            deck.theme = theme
     except ValueError as exc:
         return _bad_request(str(exc))
     db.session.commit()
     # Lo slug è immutabile: i link pubblici non devono cambiare.
-    return jsonify(ok=True, id=deck.id, title=deck.title, slug=deck.slug)
+    return jsonify(
+        ok=True, id=deck.id, title=deck.title, slug=deck.slug, theme=deck.theme
+    )
 
 
 @studio_bp.route("/decks/<int:deck_id>/delete", methods=["POST"])
 @login_required
 def delete_deck(deck_id):
     deck = get_owned_deck(deck_id)
+    cleanup_deck_files(deck)
     db.session.delete(deck)
     db.session.commit()
     flash("Deck eliminato.", "info")
@@ -203,6 +239,67 @@ def delete_deck(deck_id):
 def list_slides(deck_id):
     deck = get_owned_deck(deck_id)
     return jsonify(_slides_payload(deck))
+
+
+@studio_bp.route("/assets/<int:asset_id>")
+@login_required
+def serve_asset(asset_id):
+    """Serve un allegato solo all'autore proprietario della slide."""
+    asset = (
+        Asset.query.join(Slide)
+        .join(Deck)
+        .filter(Asset.id == asset_id, Deck.owner_id == current_user.id)
+        .first_or_404()
+    )
+    filename = safe_name(asset.path)
+    if filename != asset.path:
+        abort(404)
+    response = send_from_directory(
+        current_app.config["UPLOAD_FOLDER"], filename, mimetype=asset.mime
+    )
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+@studio_bp.route("/slides/<int:slide_id>/assets", methods=["POST"])
+@login_required
+def upload_asset(slide_id):
+    """Carica immagine o audio; un secondo upload sostituisce il precedente."""
+    slide = get_owned_slide(slide_id)
+    kind = request.form.get("kind", "")
+    if kind not in ASSET_KINDS:
+        return _bad_request("Tipo di allegato non valido.")
+    try:
+        metadata = save_upload(kind, request.files.get("file"))
+    except ValueError as exc:
+        return _bad_request(str(exc))
+
+    asset = Asset.query.filter_by(slide_id=slide.id, kind=kind).first()
+    previous_path = asset.path if asset else None
+    if asset is None:
+        asset = Asset(slide_id=slide.id, kind=kind, **metadata)
+        db.session.add(asset)
+    else:
+        for key, value in metadata.items():
+            setattr(asset, key, value)
+    if previous_path:
+        remove_file(previous_path)
+    db.session.commit()
+    return jsonify(ok=True, asset=_asset_payload(asset), **_slides_payload(slide.deck)), 201
+
+
+@studio_bp.route("/slides/<int:slide_id>/assets/<kind>", methods=["DELETE"])
+@login_required
+def delete_asset(slide_id, kind):
+    """Rimuove un allegato, cancella anche il file su disco."""
+    slide = get_owned_slide(slide_id)
+    if kind not in ASSET_KINDS:
+        abort(404)
+    asset = Asset.query.filter_by(slide_id=slide.id, kind=kind).first_or_404()
+    remove_file(asset.path)
+    db.session.delete(asset)
+    db.session.commit()
+    return jsonify(ok=True, **_slides_payload(slide.deck))
 
 
 @studio_bp.route("/decks/<int:deck_id>/slides", methods=["POST"])
@@ -272,6 +369,18 @@ def duplicate_slide(slide_id):
         comment=original.comment,
     )
     db.session.add(copy)
+    db.session.flush()
+    for source in original.assets:
+        db.session.add(
+            Asset(
+                slide_id=copy.id,
+                kind=source.kind,
+                path=copy_file(source.path),
+                mime=source.mime,
+                size_bytes=source.size_bytes,
+                original_name=source.original_name,
+            )
+        )
     db.session.commit()
     return jsonify(ok=True, new_id=copy.id, **_slides_payload(deck)), 201
 
@@ -281,6 +390,7 @@ def duplicate_slide(slide_id):
 def delete_slide(slide_id):
     slide = get_owned_slide(slide_id)
     deck = slide.deck
+    cleanup_slide_files(slide)
     db.session.delete(slide)
     db.session.flush()
     for position, remaining in enumerate(

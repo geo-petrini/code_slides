@@ -15,6 +15,14 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_DB_PATH = BASE_DIR / "instance" / "code_slides.sqlite3"
 
 
+def _size_from_env(name, default):
+    """Legge un limite in byte dall'ambiente, con fallback al default in byte."""
+    try:
+        return int(os.environ.get(name, default))
+    except ValueError:
+        return default
+
+
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "sviluppo-only-change-me")
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL") or (
@@ -22,6 +30,13 @@ class Config:
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     WTF_CSRF_ENABLED = True
+
+    # Allegati M3: cartella e limiti configurabili da .env.
+    UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER") or str(
+        BASE_DIR / "instance" / "uploads"
+    )
+    MAX_IMAGE_BYTES = _size_from_env("MAX_IMAGE_BYTES", 5 * 1024 * 1024)
+    MAX_AUDIO_BYTES = _size_from_env("MAX_AUDIO_BYTES", 10 * 1024 * 1024)
 
 
 class TestingConfig(Config):

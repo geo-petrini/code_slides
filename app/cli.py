@@ -7,6 +7,7 @@ from flask import current_app
 
 from .extensions import db
 from .models import User
+from .uploads import cleanup_orphans
 
 
 def register_cli(app):
@@ -30,3 +31,9 @@ def register_cli(app):
         db.session.add(author)
         db.session.commit()
         click.echo(f"Autore creato: {email}")
+
+    @app.cli.command("cleanup-assets")
+    def cleanup_assets_command():
+        """Elimina dalla cartella upload i file non referenziati nel database."""
+        removed = cleanup_orphans()
+        click.echo(f"File orfani rimossi: {len(removed)}")

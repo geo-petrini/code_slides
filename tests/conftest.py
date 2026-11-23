@@ -7,8 +7,10 @@ from app.models import Deck, User
 
 
 @pytest.fixture
-def app():
-    application = create_app(TestingConfig)
+def app(tmp_path):
+    application = create_app(
+        TestingConfig, {"UPLOAD_FOLDER": str(tmp_path / "uploads")}
+    )
     with application.app_context():
         db.create_all()
         yield application
@@ -22,9 +24,15 @@ def client(app):
 
 
 @pytest.fixture
-def csrf_client():
+def csrf_client(tmp_path):
     """Client con CSRF attivo, per verificare che le POST siano protette."""
-    application = create_app(TestingConfig, {"WTF_CSRF_ENABLED": True})
+    application = create_app(
+        TestingConfig,
+        {
+            "WTF_CSRF_ENABLED": True,
+            "UPLOAD_FOLDER": str(tmp_path / "uploads"),
+        },
+    )
     with application.app_context():
         db.create_all()
         yield application.test_client()
