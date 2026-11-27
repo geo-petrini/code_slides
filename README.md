@@ -36,6 +36,8 @@ Poi modifica `.env`:
 | `UPLOAD_FOLDER` | opzionale; di default `instance/uploads` |
 | `MAX_IMAGE_BYTES` | opzionale; default `5242880` (5 MB) |
 | `MAX_AUDIO_BYTES` | opzionale; default `10485760` (10 MB) |
+| `MAX_ATTACHMENT_BYTES` | opzionale; default `10485760` (10 MB), per gli altri tipi di file |
+| `MAX_ATTACHMENTS_PER_SLIDE` | opzionale; default `10` |
 
 Il caricamento avviene con `python-dotenv` (`load_dotenv()` in `app/config.py`),
 quindi le variabili sono disponibili sia per l'app sia per i comandi CLI.
@@ -81,11 +83,13 @@ rimossi escono in rosso. L'animazione è sempre attiva, anche con
 sotto il codice animato. I pannelli slide/editor/anteprima e la zona commento si
 ridimensionano trascinando i separatori (o con le frecce da tastiera).
 
-Gli allegati sono serviti da `/studio/assets/<id>` solo all'autore proprietario;
-una seconda immagine o un secondo audio sostituiscono il precedente. L'immagine
-si può aprire a dimensione originale in un overlay modale; l'audio è riprodotto
-nell'anteprima. Nella lista slide, 📎 indica allegati e 💬 un commento. Il comando
-`flask cleanup-assets` elimina eventuali file orfani dalla cartella upload.
+Gli allegati sono serviti da `/studio/assets/<id>` solo all'autore proprietario:
+ogni upload aggiunge un allegato (fino a `MAX_ATTACHMENTS_PER_SLIDE`), si possono
+riordinare e rimuovere singolarmente. Immagini e audio sono mostrati
+nell'anteprima; gli altri file compaiono come nome file con link di download e
+vengono serviti con `Content-Disposition: attachment`. Nella lista slide, 📎
+indica allegati e 💬 un commento. Il comando `flask cleanup-assets` elimina
+eventuali file orfani dalla cartella upload.
 
 La pubblicazione avviene con il pulsante "Pubblica" nello studio (o nell'editor):
 lo slug non cambia, quindi i link pubblici restano stabili. La gallery mostra
@@ -141,8 +145,9 @@ instance/          # DB SQLite e upload (fuori da git)
   applicati a entrambi. Magic Move usa i sotto moduli `/core` e `/renderer` di
   `@shikijs/magic-move` (vecchio nome: `shiki-magic-move`).
 - **Commento:** `marked` + `DOMPurify` con sanitizzazione senza attributi e link.
-- **Allegati:** upsert per slide, UUID sul disco, validazione estensione/MIME/magic
-  bytes, limiti da `.env`; duplica slide copia i file, delete/sostituzione li rimuovono.
+- **Allegati:** UUID sul disco, mime derivato dall'estensione e verificato con i
+  magic bytes per immagini/audio, deny-list per i tipi pericolosi, limiti da `.env`;
+  duplica slide copia i file, la rimozione compatta le posizioni.
 - **Pubblicazione:** `draft`/`published` con slug immutabile; gallery limitata a
   titolo, descrizione e link. Il player non ha replay né autoplay: anima solo al
   cambio slide, come l'anteprima ma senza timer.

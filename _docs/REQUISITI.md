@@ -9,7 +9,9 @@
 
 App web per costruire **deck di slide di codice**. Ogni slide contiene codice; passando da una slide alla successiva il sistema anima la differenza con l'effetto **Magic Move** (token che si spostano, compaiono, scompaiono).
 
-Ogni slide può avere: **titolo**, **commento scritto**, **un'immagine**, **un audio**.
+Ogni slide può avere: **titolo**, **commento scritto** e fino a
+`MAX_ATTACHMENTS_PER_SLIDE` **allegati di qualunque tipo** (immagini mostrate,
+audio con player, gli altri come nome file e download).
 
 Due tipi di utente:
 
@@ -39,9 +41,10 @@ I file stanno su filesystem (`instance/uploads/`), nel DB solo i metadati. Nient
 - `created_at`, `updated_at`
 
 **Asset**
-- `id`, `slide_id` (FK, cascade delete), `kind` (`image` | `audio`)
+- `id`, `slide_id` (FK, cascade delete), `position` (1-based, compatta)
 - `path`, `mime`, `size_bytes`, `original_name`
-- Vincolo: **al massimo un'immagine e un audio per slide**.
+- Nessun `kind`: la categoria di rendering (`image` | `audio` | `file`) è derivata da `mime`.
+- Vincolo applicativo: **al massimo `MAX_ATTACHMENTS_PER_SLIDE` allegati per slide**.
 
 Migrazioni con Flask-Migrate (Alembic). Alla cancellazione di slide/deck i file orfani vanno rimossi dal filesystem.
 
@@ -74,10 +77,12 @@ Migrazioni con Flask-Migrate (Alembic). Alla cancellazione di slide/deck i file 
 - Durata ed easing: valori di default fissi, configurabili solo se emerge l'esigenza.
 
 ### 3.5 Allegati
-- **Immagine**: upload, anteprima, sostituzione, rimozione. Posizionamento fisso e semplice (da concordare in M3).
+- **Immagini**: upload, anteprima, zoom, riordino e rimozione.
 - **Audio**: upload, player nell'editor e nel player pubblico (play/pausa, barra di avanzamento). **Solo upload**, niente registrazione dal browser.
+- **Altri file**: nome del file e link di download, con `Content-Disposition: attachment` e `X-Content-Type-Options: nosniff`.
+- Lista unificata nell'editor con contatore `n / MAX_ATTACHMENTS_PER_SLIDE`; drag & drop solo nell'editor, anteprima e player seguono l'ordine.
 - **Commento**: testo semplice con Markdown minimale, mostrato come didascalia/note della slide.
-- Validazione server-side di tipo MIME, estensione e dimensione (limiti in 5).
+- Validazione server-side: estensione, MIME derivato dall'estensione, magic bytes per immagini/audio, deny-list per tipi pericolosi, limiti di dimensione configurabili (vedi 5).
 
 ### 3.6 Player (visitatore e anteprima autore)
 - Navigazione **solo manuale**: frecce da tastiera, pulsanti avanti/indietro, swipe su mobile.
@@ -111,7 +116,7 @@ Non è previsto alcun export video. L'export come file HTML autonomo scaricabile
 
 - **Highlight coerente**: Shiki è l'unica fonte di stile per anteprima e player; CodeMirror 6 è usato solo per la modifica del testo. Il deck sceglie `github-dark` o `github-light` e lo stesso tema vale per editor, anteprima e player.
 - **Linguaggi**: tutti quelli di Shiki, con **caricamento lazy** della grammatica del linguaggio usato, per non pesare sul caricamento iniziale.
-- **Upload**: immagini png/jpg/jpeg/webp/gif fino a 5 MB; audio mp3/wav/ogg/m4a fino a 10 MB. Limiti configurabili da `.env` (`MAX_IMAGE_BYTES`, `MAX_AUDIO_BYTES`). Validazione su estensione, MIME dichiarato e byte iniziali; nomi file generati dal server (UUID), mai fidarsi del nome originale.
+- **Upload**: immagini png/jpg/jpeg/webp/gif fino a 5 MB (`MAX_IMAGE_BYTES`); audio mp3/wav/ogg/m4a fino a 10 MB (`MAX_AUDIO_BYTES`); altri tipi fino a 10 MB (`MAX_ATTACHMENT_BYTES`). Massimo `MAX_ATTACHMENTS_PER_SLIDE` allegati per slide (default 10, fallback al default se il valore non è valido). Validazione su estensione, MIME derivato e byte iniziali per immagini/audio; deny-list per HTML/SVG/JS/eseguibili; nomi file generati dal server (UUID), mai fidarsi del nome originale.
 - **Sicurezza**: CSRF su tutte le POST, controllo di ownership su ogni risorsa, nessun path traversal, rendering del Markdown dei commenti con sanitizzazione (niente HTML grezzo non sicuro).
 - **Accessibilità**: navigazione completa da tastiera, contrasto adeguato nei temi, `aria-live` sul numero slide. Nota: per decisione esplicita dell'umano l'anteprima anima sempre il delta anche con `prefers-reduced-motion` attivo.
 - **Prestazioni**: slide con codice fino a ~300 righe devono animare in modo fluido.
@@ -199,6 +204,22 @@ REQUISITI.md
 - Accessibilità, responsive, gestione errori, test end-to-end, README di avvio e deploy.
 - *Accettazione*: checklist di sezione 5 soddisfatta.
 
+**M6, backend allegati generici**
+- Modello senza `kind` e con `position`; migrazione Alembic (downgrade non supportato in presenza di allegati generici); nuove variabili da `.env`; validazione estensione→mime con deny-list e magic bytes; upload/delete/reorder per ID; payload con `display`; header di download per i file non immagine/audio; documentazione e test.
+- *Accettazione*: 10 allegati misti accettati e il successivo rifiutato con 400; riordino e rimozione compattano le posizioni; ownership invariato; file serviti con header corretti; `flask db upgrade` applicato su un DB con dati preesistenti; `pytest` verde.
+
+**M7, UI allegati generici**
+- Lista unificata degli allegati nell'editor con upload multiplo, contatore, drag & drop e rimozione; anteprima e player con immagini, audio e righe di download; accessibilità e responsive.
+- *Accettazione*: si caricano, riordinano e rimuovono allegati misti; nel player pubblico i file non immagine/audio si scaricano; indicatore 📎 aggiornato.
+
+**M8, formato ed export**
+- ZIP `.codeslides.zip` con `manifest.json` (`format`, `schema_version`, `db_revision`, `exported_at`, `generator`, metadati deck con `status` informativo) e `assets/`; asset con `ref`, `path`, `original_name`, `mime`, `size_bytes`, `sha256`. Endpoint HTTP e CLI `flask export-deck`. Niente slug, owner, timestamp o ID DB usati nel file.
+- *Accettazione*: archivio ispezionabile; contenuti e ordine preservati; versioni non supportate o `format` sconosciuto rifiutati con errore chiaro.
+
+**M9, import e robustezza**
+- `POST /studio/decks/import` e CLI `flask import-deck`: nuovo deck dell'autore corrente in `draft`, slug e ID nuovi, posizioni preservate, limiti correnti applicati. Validazione di dimensioni, numero di file, percorsi sotto `assets/`, checksum; staging e transazione con rollback. Test di round-trip e di casi malevoli.
+- *Accettazione*: export→import→export preserva i contenuti; nessun deck parziale in caso di errore; traversal, checksum errato e limiti superati rifiutati.
+
 ---
 
 ## 8. Decisioni
@@ -232,7 +253,13 @@ REQUISITI.md
 | Commento renderizzato | Sotto il codice animato nel pannello di anteprima; la textarea resta sotto il codice in editor. |
 | Stato salvataggio | Unico indicatore `deck-save-status` nella nav; rimosso il duplicato nella toolbar slide. |
 | Immagine | Sotto il codice animato, sia in anteprima sia nel player. |
-| Allegati | Upsert per `kind`: il secondo upload sostituisce il primo e cancella il vecchio file. Duplica slide copia gli allegati con nuovi UUID. |
+| Allegati | Nessun `kind`: upload sempre additivo, rimozione per ID con compattazione delle posizioni, duplica slide copia tutti gli allegati con nuovi UUID. |
+| Limiti allegati | `MAX_ATTACHMENTS_PER_SLIDE=10` con fallback al default per valori non validi; `MAX_ATTACHMENT_BYTES` per i tipi non immagine/audio |
+| Validazione file | MIME derivato dall'estensione; magic bytes per immagini/audio; deny-list per HTML/SVG/JS/eseguibili; MIME dichiarato dal client non usato per i file generici |
+| Download | I file non immagine/audio sono serviti con `Content-Disposition: attachment` e `X-Content-Type-Options: nosniff`, anche nel player pubblico |
+| Ordinamento allegati | `position` 1-based compatta; drag & drop solo nella lista editor con `PATCH /studio/slides/<id>/assets/reorder`; anteprima e player in sola lettura |
+| Migrazione allegati | `upgrade` supportato; `downgrade` rifiutato con messaggio esplicito se esistono allegati non immagine/audio o più file dello stesso tipo su una slide |
+| Export/import | ZIP con `manifest.json` versionato (`schema_version`) e `db_revision` della migrazione; import crea sempre un deck nuovo in `draft`; limiti superati → rifiuto esplicito |
 | Cleanup file | Cancellazione sincrona su delete/sostituzione + comando `flask cleanup-assets` per gli orfani pregressi; nessuno sweep automatico all'avvio. |
 | Ridimensionamento | Separatori trascinabili tra i tre pannelli e tra codice/commento; dimensioni salvate solo nella sessione, non persistenti. |
 | Editor codice | Evidenziazione CodeMirror con i legacy mode da esm.sh (`mode/<nome>`) e tema del deck; Tab = 4 spazi, Shift-Tab li rimuove. |
@@ -244,8 +271,8 @@ REQUISITI.md
 ### Assunzioni dell'agent (da confermare o correggere nelle milestone successive)
 1. **Il visitatore è anonimo** e accede tramite link pubblico, senza account. Se serve un login anche per i visitatori, va definito prima di M4.
 2. **Gli autori si creano da CLI** (`flask create-author`), senza registrazione pubblica; credenziali lette da `.env`.
-3. **Un'immagine e un audio al massimo per slide** (confermato in M3: upsert per `kind`).
-4. **Nessun export HTML autonomo scaricabile** nel perimetro iniziale; si valuta dopo M4.
+3. **Allegati illimitati per tipo**, con un massimo configurabile per slide (M6: `MAX_ATTACHMENTS_PER_SLIDE`).
+4. **Nessun export HTML autonomo scaricabile**; l'export previsto è il deck in ZIP con manifest versionato (M8-M9).
 5. **Un solo tema Shiki per deck**, scelto dall'autore da un elenco ristretto.
 
 ### Ancora aperte
