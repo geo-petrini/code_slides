@@ -497,12 +497,16 @@ function startReplay() {
   if (loopToggle.checked) loopTimer = setInterval(run, 1600);
 }
 
+function scheduleReplay() {
+  if (loopToggle.checked) previewTimer = setTimeout(startReplay, 1000);
+}
+
 function resetPreviewTimers() {
   stopPreviewTimers();
   if (!transitionTo) return;
-  // Il codice digitato deve comparire subito: il replay animato arriva dopo 1s.
+  // Il codice digitato deve comparire subito; il replay arriva dopo 1s solo con Loop.
   requestPreview(null, transitionTo, false);
-  previewTimer = setTimeout(startReplay, 1000);
+  scheduleReplay();
 }
 
 async function initPreview() {
@@ -554,7 +558,7 @@ function showSlide(slideId) {
   transitionTo = slideSnapshot(slide);
   stopPreviewTimers();
   requestPreview(previous, transitionTo, true);
-  previewTimer = setTimeout(startReplay, 1000);
+  scheduleReplay();
 }
 
 async function selectSlide(slideId) {
@@ -716,11 +720,11 @@ deckThemeField.addEventListener("change", () => {
   applyTheme(theme);
   stopPreviewTimers();
   requestPreview(transitionTo, transitionTo, false);
-  previewTimer = setTimeout(startReplay, 1000);
+  scheduleReplay();
 });
 loopToggle.addEventListener("change", () => {
   stopPreviewTimers();
-  if (loopToggle.checked) previewTimer = setTimeout(startReplay, 1000);
+  scheduleReplay();
 });
 assetField.addEventListener("change", async () => {
   const files = [...assetField.files];

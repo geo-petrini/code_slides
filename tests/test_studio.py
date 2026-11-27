@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from app.extensions import db
 from app.models import Deck, Slide
 
@@ -83,6 +85,30 @@ def test_editor_m3_con_tema_anteprima_e_allegati(client, deck_of_a):
     assert b'data-resize="preview"' in page.data
     assert b'<option value="github-light">' in page.data
     assert b'<option value="github-dark">' in page.data
+
+
+def test_editor_usa_tutta_l_altezza():
+    css = (
+        Path(__file__).resolve().parents[1] / "app" / "static" / "editor.css"
+    ).read_text(encoding="utf-8")
+
+    assert ".editor-page main { padding: 0;" in css
+    assert ".editor-page { box-sizing: border-box;" in css
+    assert "calc(100vh - 11rem)" not in css
+
+
+def test_replay_anteprima_solo_se_loop_attivo():
+    js = (
+        Path(__file__).resolve().parents[1] / "app" / "static" / "editor.js"
+    ).read_text(encoding="utf-8")
+
+    assert "function scheduleReplay()" in js
+    assert "if (loopToggle.checked) previewTimer = setTimeout(startReplay, 1000);" in js
+    # Il timer non può essere avviato in modo incondizionato: una sola sorgente.
+    assert js.count("setTimeout(startReplay") == 1
+    assert "previewTimer = setTimeout(startReplay, 1000);" not in js.replace(
+        "if (loopToggle.checked) previewTimer = setTimeout(startReplay, 1000);", ""
+    )
 
 
 def test_aggiunta_e_autosave_slide(client, deck_of_a):

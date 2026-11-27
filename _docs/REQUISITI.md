@@ -187,7 +187,7 @@ REQUISITI.md
 **M3, anteprima animata e allegati**
 - Anteprima live della transizione nell'editor; titolo, commento Markdown, upload immagine e audio con player, selettore del tema.
 - Layout: titolo/descrizione del deck nella nav (autosave); titolo slide e linguaggio nella toolbar sopra il codice; commento e controlli allegati sotto il codice; anteprima nella colonna destra con selettore tema.
-- Animazione: al cambio slide si calcola il delta tra `precedente` e `corrente` con il diff dei token (`syncTokenKeys`): i token comuni si spostano, quelli aggiunti entrano evidenziati in verde, quelli rimossi escono in rosso. Dopo 1s di inattività parte un replay limitato a quella coppia, ripetuto se "Loop" è attivo (predefinito) ed eseguito una sola volta se disattivato. La slide selezionata non cambia. L'animazione resta attiva anche con `prefers-reduced-motion`.
+- Animazione: al cambio slide si calcola il delta tra `precedente` e `corrente` con il diff dei token (`syncTokenKeys`): i token comuni si spostano, quelli aggiunti entrano evidenziati in verde, quelli rimossi escono in rosso. Dopo 1s di inattività parte un replay limitato a quella coppia solo se "Loop" è attivo (predefinito); con Loop disattivato l'animazione avviene una sola volta. La slide selezionata non cambia. L'animazione resta attiva anche con `prefers-reduced-motion`.
 - Immagine sotto il codice animato in anteprima e nel futuro player, con pulsante per aprirla a dimensione originale in un overlay modale. L'audio della slide è nel pannello di anteprima, sotto l'immagine e sopra il selettore tema.
 - Layout ridimensionabile: separatori trascinabili (anche da tastiera) tra slide/editor/anteprima e tra codice/commento.
 - CodeMirror evidenzia il codice con lo stesso tema del deck; Tab inserisce 4 spazi (Shift-Tab li rimuove).
@@ -242,7 +242,7 @@ REQUISITI.md
 | Temi M3 | Solo `github-dark` e `github-light`, salvati su `Deck.theme` e applicati anche a CodeMirror. |
 | Commento | `marked` + `DOMPurify` da esm.sh; HTML sanitizzato senza attributi né link. |
 | Anteprima | `@shikijs/magic-move` serve i soli sotto moduli `/core` e `/renderer`; highlighter singleton con grammatiche lazy. |
-| Replay anteprima | Dopo 1s di inattività replay di `precedente → corrente`, Loop attivo di default. **Solo editor**: il player M4 resta senza autoplay. |
+| Replay anteprima | **Cambio decisione su richiesta dell'umano**: il replay dopo 1s di inattività parte solo se Loop è attivo (predefinito); con Loop disattivato l'animazione avviene una sola volta al cambio slide/modifica. **Solo editor**: il player M4 resta senza autoplay. |
 | Gallery M4 | `/play/` mostra solo i deck `published` come cards con titolo, descrizione e link `/play/<slug>`; nessuna thumbnail, ricerca, filtro o paginazione. |
 | Pubblicazione | POST `/studio/decks/<id>/status` con `status` ammesso `draft`/`published`, CSRF e ownership; lo slug non cambia mai. |
 | Bozze in anteggio | L'autore può aprire le proprie bozze su `/play/<slug>` e `/play/assets/<id>`; per tutti gli altri sono 404. Stessa regola nelle due route. |
