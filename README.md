@@ -84,12 +84,12 @@ sotto il codice animato. I pannelli slide/editor/anteprima e la zona commento si
 ridimensionano trascinando i separatori (o con le frecce da tastiera).
 
 Gli allegati sono serviti da `/studio/assets/<id>` solo all'autore proprietario:
-ogni upload aggiunge un allegato (fino a `MAX_ATTACHMENTS_PER_SLIDE`), si possono
-riordinare e rimuovere singolarmente. Immagini e audio sono mostrati
-nell'anteprima; gli altri file compaiono come nome file con link di download e
-vengono serviti con `Content-Disposition: attachment`. Nella lista slide, 📎
-indica allegati e 💬 un commento. Il comando `flask cleanup-assets` elimina
-eventuali file orfani dalla cartella upload.
+ogni upload aggiunge un allegato (fino a `MAX_ATTACHMENTS_PER_SLIDE`) a una lista
+unificata, riordinabile con drag & drop e con rimozione singola. Immagini e audio
+sono mostrati nell'anteprima; gli altri file compaiono come nome file con link di
+download e vengono serviti con `Content-Disposition: attachment`. Nella lista
+slide, 📎 indica allegati e 💬 un commento. Il comando `flask cleanup-assets`
+elimina eventuali file orfani dalla cartella upload.
 
 La pubblicazione avviene con il pulsante "Pubblica" nello studio (o nell'editor):
 lo slug non cambia, quindi i link pubblici restano stabili. La gallery mostra
