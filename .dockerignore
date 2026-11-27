@@ -1,0 +1,37 @@
+# Git and editor files
+.git
+.gitignore
+.vscode
+.idea
+
+# Python environments and caches
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Persistent application data
+instance
+
+# Test and coverage artifacts
+tests
+.coverage
+htmlcov
+
+# Build and OS artifacts
+dist
+build
+.DS_Store
+*.swp
+
+# folders and files
+_docs
+instance
+README.md
