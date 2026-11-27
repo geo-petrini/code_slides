@@ -202,6 +202,27 @@ def test_patch_tema_accetta_solo_i_due_temi(client, deck_of_a):
     assert db.session.get(Deck, deck_of_a.id).theme == "github-light"
 
 
+def test_frontend_usa_display_e_lista_unificata():
+    root = Path(__file__).resolve().parents[1]
+    static = root / "app" / "static"
+    for name in ("editor.js", "player.js"):
+        code = (static / name).read_text(encoding="utf-8")
+        assert "asset.kind" not in code
+        assert "assetDisplay" in code
+
+    editor = (root / "app" / "templates" / "studio" / "deck.html").read_text(
+        encoding="utf-8"
+    )
+    player = (root / "app" / "templates" / "play" / "deck.html").read_text(
+        encoding="utf-8"
+    )
+    assert 'id="asset-list"' in editor
+    assert 'id="preview-assets"' in editor
+    assert 'id="player-assets"' in player
+    assert 'id="image-upload-field"' not in editor
+    assert 'id="player-audio-wrap"' not in player
+
+
 def test_cleanup_orfani_rimuove_solo_file_non_referenziati(client, app, deck_of_a):
     login(client)
     slide = new_slide(client, deck_of_a.id)

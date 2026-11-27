@@ -51,6 +51,9 @@
 .player .preview-image-wrap img { display: block; max-width: 100%; max-height: 22rem; object-fit: contain; margin: 0 auto .4rem; }
 .player .preview-audio-wrap { padding: .6rem 0; }
 .player .slide-audio { display: block; width: 100%; }
+.player .asset-file { padding: .5rem 0; }
+.player .asset-file a { color: #58a6ff; }
+[data-theme="github-light"] .player .asset-file a { color: #0969da; }
 
 /* Stessi colori del delta dell'editor: aggiunte verdi, rimozioni rosse. */
 .player-code .shiki-magic-move-enter-active {

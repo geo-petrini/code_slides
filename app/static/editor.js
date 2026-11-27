@@ -27,21 +27,18 @@ const deckThemeField = document.getElementById("deck-theme-field");
 const deckStatusEl = document.getElementById("deck-save-status");
 const codeHost = document.getElementById("code-editor");
 const previewCodeEl = document.getElementById("preview-code");
-const previewImageEl = document.getElementById("preview-image");
-const previewImageWrap = document.getElementById("preview-image-wrap");
-const previewAudioWrap = document.getElementById("preview-audio-wrap");
-const imageZoom = document.getElementById("image-zoom");
+const previewAssets = document.getElementById("preview-assets");
 const imageModal = document.getElementById("image-modal");
 const imageModalImg = document.getElementById("image-modal-img");
 const imageModalClose = document.getElementById("image-modal-close");
 const commentsPane = document.querySelector(".slide-comments");
 const editorEl = document.querySelector(".editor");
 const loopToggle = document.getElementById("preview-loop");
-const imageField = document.getElementById("image-upload-field");
-const audioField = document.getElementById("audio-upload-field");
-const imageRemove = document.getElementById("image-remove");
-const audioRemove = document.getElementById("audio-remove");
-const audioEl = document.getElementById("slide-audio");
+const assetField = document.getElementById("asset-upload-field");
+const assetList = document.getElementById("asset-list");
+const assetCount = document.getElementById("asset-count");
+const emptyAssets = document.getElementById("empty-assets");
+const maxAssets = Number(root.dataset.maxAssets) || 10;
 
 let slides = JSON.parse(document.getElementById("slides-data").textContent || "[]");
 let activeId = slides.length ? slides[0].id : null;
@@ -348,34 +345,69 @@ function ensureLanguageOption(language) {
   }
 }
 
-function assetFor(kind) {
-  return activeSlide()?.assets?.find((asset) => asset.kind === kind) || null;
+function assetDisplay(asset) {
+  if (asset.display) return asset.display;
+  if ((asset.mime || "").startsWith("image/")) return "image";
+  if ((asset.mime || "").startsWith("audio/")) return "audio";
+  return "file";
 }
 
 function renderAttachments() {
-  const image = assetFor("image");
-  previewImageWrap.hidden = !image;
-  imageZoom.hidden = !image;
-  if (image) {
-    previewImageEl.src = image.url;
-    imageModalImg.src = image.url;
-  } else {
-    previewImageEl.removeAttribute("src");
-    imageModalImg.removeAttribute("src");
-    if (imageModal.open) imageModal.close();
-  }
-  imageRemove.hidden = !image;
+  const assets = [...(activeSlide()?.assets || [])].sort(
+    (a, b) => a.position - b.position,
+  );
 
-  const audio = assetFor("audio");
-  audioRemove.hidden = !audio;
-  previewAudioWrap.hidden = !audio;
-  if (audio) {
-    const absolute = new URL(audio.url, location.href).href;
-    if (audioEl.src !== absolute) audioEl.src = audio.url;
-  } else {
-    audioEl.pause();
-    audioEl.removeAttribute("src");
-    audioEl.load();
+  assetList.innerHTML = assets
+    .map((asset) => {
+      const display = assetDisplay(asset);
+      const icon = display === "image" ? "🖼" : display === "audio" ? "🎵" : "📄";
+      const thumb = display === "image"
+        ? `<img class="asset-thumb" src="${escapeHtml(asset.url)}" alt="">`
+        : "";
+      return `
+        <li class="asset-item" data-asset-id="${asset.id}">
+          <span class="asset-handle" aria-hidden="true">⋮⋮</span>
+          ${thumb}
+          <span class="asset-name" title="${escapeHtml(asset.original_name)}">${icon} ${escapeHtml(asset.original_name)}</span>
+          <button type="button" class="asset-remove" data-asset-id="${asset.id}"
+                  title="Rimuovi allegato" aria-label="Rimuovi ${escapeHtml(asset.original_name)}">✕</button>
+        </li>`;
+    })
+    .join("");
+
+  assetCount.textContent = `${assets.length} / ${maxAssets}`;
+  assetField.disabled = assets.length >= maxAssets;
+  assetField.title = assetField.disabled
+    ? `Massimo ${maxAssets} allegati per slide`
+    : "";
+  emptyAssets.hidden = assets.length > 0;
+
+  previewAssets.querySelectorAll("audio").forEach((audio) => audio.pause());
+  previewAssets.innerHTML = assets
+    .map((asset) => {
+      const name = escapeHtml(asset.original_name);
+      const url = escapeHtml(asset.url);
+      if (assetDisplay(asset) === "image") {
+        return `
+          <div class="preview-image-wrap">
+            <img src="${url}" alt="Immagine della slide: ${name}">
+            <button type="button" class="image-zoom" data-asset-url="${url}">Ingrandisci immagine</button>
+          </div>`;
+      }
+      if (assetDisplay(asset) === "audio") {
+        return `
+          <div class="preview-audio-wrap">
+            <audio class="slide-audio" controls preload="none" src="${url}"></audio>
+          </div>`;
+      }
+      return `
+        <div class="asset-file">
+          <a href="${url}" download="${name}">📄 ${name}</a>
+        </div>`;
+    })
+    .join("");
+  if (imageModal.open && !previewAssets.querySelector(".image-zoom")) {
+    imageModal.close();
   }
   renderList();
 }
@@ -502,7 +534,6 @@ async function initPreview() {
 
 function showSlide(slideId) {
   const slide = slides.find((item) => item.id === slideId);
-  audioEl.pause();
   const previous = slide ? slideSnapshot(activeSlide()) : null;
   activeId = slide ? slide.id : null;
   loadingSlide = true;
@@ -528,7 +559,6 @@ function showSlide(slideId) {
 
 async function selectSlide(slideId) {
   if (slideId === activeId) return;
-  audioEl.pause();
   await flushSlide();
   showSlide(slideId);
 }
@@ -586,10 +616,9 @@ async function flushDeck() {
   }
 }
 
-async function uploadAsset(kind, file) {
-  if (!file || !activeId) return;
+async function uploadAsset(file) {
+  if (!file || !activeId) return false;
   const form = new FormData();
-  form.append("kind", kind);
   form.append("file", file);
   try {
     const data = await api(`/studio/slides/${activeId}/assets`, {
@@ -599,16 +628,18 @@ async function uploadAsset(kind, file) {
     slides = data.slides;
     renderAttachments();
     setStatus("saved", "Salvato");
+    return true;
   } catch (error) {
     setStatus("error", "Caricamento non riuscito");
     console.error(error);
+    return false;
   }
 }
 
-async function removeAsset(kind) {
+async function removeAsset(assetId) {
   if (!activeId) return;
   try {
-    const data = await api(`/studio/slides/${activeId}/assets/${kind}`, {
+    const data = await api(`/studio/slides/${activeId}/assets/${assetId}`, {
       method: "DELETE",
     });
     slides = data.slides;
@@ -617,6 +648,23 @@ async function removeAsset(kind) {
   } catch (error) {
     setStatus("error", "Rimozione non riuscita");
     console.error(error);
+  }
+}
+
+async function reorderAssets(ids) {
+  if (!activeId) return;
+  try {
+    const data = await api(`/studio/slides/${activeId}/assets/reorder`, {
+      method: "PATCH",
+      body: JSON.stringify({ ids }),
+    });
+    slides = data.slides;
+    renderAttachments();
+    setStatus("saved", "Salvato");
+  } catch (error) {
+    setStatus("error", "Riordino non riuscito");
+    console.error(error);
+    await refreshSlides(activeId);
   }
 }
 
@@ -674,22 +722,39 @@ loopToggle.addEventListener("change", () => {
   stopPreviewTimers();
   if (loopToggle.checked) previewTimer = setTimeout(startReplay, 1000);
 });
-imageField.addEventListener("change", () => {
-  uploadAsset("image", imageField.files[0]);
-  imageField.value = "";
+assetField.addEventListener("change", async () => {
+  const files = [...assetField.files];
+  assetField.value = "";
+  for (const file of files) {
+    if ((activeSlide()?.assets || []).length >= maxAssets) break;
+    const uploaded = await uploadAsset(file);
+    if (!uploaded) break;
+  }
 });
-audioField.addEventListener("change", () => {
-  uploadAsset("audio", audioField.files[0]);
-  audioField.value = "";
+assetList.addEventListener("click", (event) => {
+  const remove = event.target.closest(".asset-remove");
+  if (remove) removeAsset(Number(remove.dataset.assetId));
 });
-imageRemove.addEventListener("click", () => removeAsset("image"));
-audioRemove.addEventListener("click", () => removeAsset("audio"));
-imageZoom.addEventListener("click", () => {
-  if (imageModalImg.getAttribute("src")) imageModal.showModal();
+previewAssets.addEventListener("click", (event) => {
+  const zoom = event.target.closest(".image-zoom");
+  if (!zoom) return;
+  imageModalImg.src = zoom.dataset.assetUrl;
+  imageModal.showModal();
 });
 imageModalClose.addEventListener("click", () => imageModal.close());
 imageModal.addEventListener("click", (event) => {
   if (event.target === imageModal) imageModal.close();
+});
+
+Sortable.create(assetList, {
+  handle: ".asset-handle",
+  animation: 150,
+  onEnd: () => {
+    const ids = [...assetList.querySelectorAll(".asset-item")].map((item) =>
+      Number(item.dataset.assetId),
+    );
+    reorderAssets(ids);
+  },
 });
 
 addButton.addEventListener("click", async () => {

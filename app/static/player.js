@@ -13,11 +13,7 @@ const prevButton = document.getElementById("player-prev");
 const nextButton = document.getElementById("player-next");
 const copyButton = document.getElementById("player-copy");
 const copyStatus = document.getElementById("player-copy-status");
-const imageWrap = document.getElementById("player-image-wrap");
-const imageEl = document.getElementById("player-image");
-const imageZoom = document.getElementById("player-image-zoom");
-const audioWrap = document.getElementById("player-audio-wrap");
-const audioEl = document.getElementById("player-audio");
+const assetsEl = document.getElementById("player-assets");
 const imageModal = document.getElementById("image-modal");
 const imageModalImg = document.getElementById("image-modal-img");
 const imageModalClose = document.getElementById("image-modal-close");
@@ -41,8 +37,17 @@ function slideSnapshot(slide) {
   return { code: slide?.code || "", language: slide?.language || "python" };
 }
 
-function assetFor(slide, kind) {
-  return slide?.assets?.find((asset) => asset.kind === kind) || null;
+function assetDisplay(asset) {
+  if (asset.display) return asset.display;
+  if ((asset.mime || "").startsWith("image/")) return "image";
+  if ((asset.mime || "").startsWith("audio/")) return "audio";
+  return "file";
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[char]));
 }
 
 function renderComment(raw) {
@@ -145,27 +150,33 @@ async function initPreview() {
 }
 
 function renderAttachments(slide) {
-  const image = assetFor(slide, "image");
-  imageWrap.hidden = !image;
-  imageZoom.hidden = !image;
-  if (image) {
-    imageEl.src = image.url;
-    imageModalImg.src = image.url;
-  } else {
-    imageEl.removeAttribute("src");
-    imageModalImg.removeAttribute("src");
-    if (imageModal.open) imageModal.close();
-  }
-
-  const audio = assetFor(slide, "audio");
-  audioWrap.hidden = !audio;
-  if (audio) {
-    const absolute = new URL(audio.url, location.href).href;
-    if (audioEl.src !== absolute) audioEl.src = audio.url;
-  } else {
-    audioEl.pause();
-    audioEl.removeAttribute("src");
-    audioEl.load();
+  const assets = [...(slide?.assets || [])].sort((a, b) => a.position - b.position);
+  assetsEl.querySelectorAll("audio").forEach((audio) => audio.pause());
+  assetsEl.innerHTML = assets
+    .map((asset) => {
+      const name = escapeHtml(asset.original_name || "allegato");
+      const url = escapeHtml(asset.url || "");
+      if (assetDisplay(asset) === "image") {
+        return `
+          <div class="preview-image-wrap">
+            <img src="${url}" alt="Immagine della slide: ${name}">
+            <button type="button" class="image-zoom" data-asset-url="${url}">Ingrandisci immagine</button>
+          </div>`;
+      }
+      if (assetDisplay(asset) === "audio") {
+        return `
+          <div class="preview-audio-wrap">
+            <audio class="slide-audio" controls preload="none" src="${url}"></audio>
+          </div>`;
+      }
+      return `
+        <div class="asset-file">
+          <a href="${url}" download="${name}">📄 ${name}</a>
+        </div>`;
+    })
+    .join("");
+  if (imageModal.open && !assetsEl.querySelector(".image-zoom")) {
+    imageModal.close();
   }
 }
 
@@ -175,7 +186,6 @@ function showSlide(index, animate = true) {
   const slide = slides[index];
   currentIndex = index;
 
-  audioEl.pause();
   titleEl.textContent = slide.title || "Senza titolo";
   counterEl.textContent = `${index + 1} / ${slides.length}`;
   progressBar.style.width = `${((index + 1) / slides.length) * 100}%`;
@@ -239,7 +249,12 @@ codeEl.addEventListener("touchend", (event) => {
   go(delta < 0 ? 1 : -1);
 }, { passive: true });
 
-imageZoom.addEventListener("click", () => imageModal.showModal());
+assetsEl.addEventListener("click", (event) => {
+  const zoom = event.target.closest(".image-zoom");
+  if (!zoom) return;
+  imageModalImg.src = zoom.dataset.assetUrl;
+  imageModal.showModal();
+});
 imageModalClose.addEventListener("click", () => imageModal.close());
 imageModal.addEventListener("click", (event) => {
   if (event.target === imageModal) imageModal.close();

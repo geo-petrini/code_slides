@@ -31,6 +31,7 @@
 <div class="editor"
      data-deck-id="{{ deck.id }}"
      data-theme="{{ deck.theme }}"
+     data-max-assets="{{ max_assets }}"
      data-csrf-token="{{ csrf_token() }}">
   <aside class="thumbnails" aria-label="Miniature delle slide">
     <div class="pane-header">
@@ -76,16 +77,12 @@
       <textarea id="slide-comment-field" rows="7" placeholder="Markdown: **grassetto**, *corsivo*, `codice`, elenchi"></textarea>
     </div>
     <div class="slide-attachments">
-      <div class="attachment">
-        <label for="image-upload-field">Immagine</label>
-        <input type="file" id="image-upload-field" accept="image/png,image/jpeg,image/webp,image/gif">
-        <button type="button" id="image-remove" class="attachment-remove" hidden>Rimuovi immagine</button>
+      <div class="attachments-header">
+        <label for="asset-upload-field">Allegati <span id="asset-count" class="muted">0 / {{ max_assets }}</span></label>
+        <input type="file" id="asset-upload-field" multiple aria-describedby="asset-count">
       </div>
-      <div class="attachment">
-        <label for="audio-upload-field">Audio</label>
-        <input type="file" id="audio-upload-field" accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4">
-        <button type="button" id="audio-remove" class="attachment-remove" hidden>Rimuovi audio</button>
-      </div>
+      <ol id="asset-list" class="asset-list" aria-label="Ordine degli allegati"></ol>
+      <p class="muted hint" id="empty-assets">Nessun allegato.</p>
     </div>
   </section>
 
@@ -100,13 +97,7 @@
     </div>
     <div id="preview-code" class="preview-code shiki-magic-move-container" aria-label="Codice animato"></div>
     <div id="comment-preview" class="comment-preview" aria-label="Anteprima del commento"></div>
-    <div id="preview-image-wrap" class="preview-image-wrap" hidden>
-      <img id="preview-image" alt="Immagine della slide">
-      <button type="button" id="image-zoom" class="image-zoom" hidden>Ingrandisci immagine</button>
-    </div>
-    <div id="preview-audio-wrap" class="preview-audio-wrap" hidden>
-      <audio id="slide-audio" class="slide-audio" controls></audio>
-    </div>
+    <div id="preview-assets" class="preview-assets" aria-label="Allegati della slide"></div>
     <div class="theme-control">
       <label for="deck-theme-field">Tema</label>
       <select id="deck-theme-field">

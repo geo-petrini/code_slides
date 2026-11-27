@@ -67,11 +67,13 @@ def test_editor_m3_con_tema_anteprima_e_allegati(client, deck_of_a):
     for field in (
         "deck-title-field", "deck-description-field", "deck-save-status",
         "preview-code", "preview-loop", "deck-theme-field",
-        "comment-preview", "image-upload-field", "audio-upload-field",
-        "slide-audio", "preview-audio-wrap", "image-zoom", "image-modal",
+        "comment-preview", "asset-upload-field", "asset-list",
+        "asset-count", "preview-assets", "image-modal",
     ):
         assert f'id="{field}"'.encode() in page.data, field
     assert b'class="preview-code shiki-magic-move-container"' in page.data
+    assert b'data-max-assets="10"' in page.data
+    assert b'id="asset-upload-field" multiple' in page.data
     assert b'id="save-status"' not in page.data
     assert page.data.index(b'id="preview-code"') < page.data.index(b'id="comment-preview"')
     assert page.data.count(b'class="splitter splitter-x"') == 2

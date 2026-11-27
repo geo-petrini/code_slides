@@ -195,6 +195,7 @@ def deck_detail(deck_id):
         "studio/deck.html",
         deck=deck,
         slides_payload=_slides_payload(deck)["slides"],
+        max_assets=current_app.config["MAX_ATTACHMENTS_PER_SLIDE"],
     )
 
 
