@@ -31,7 +31,7 @@ def test_cascade_deck_slide_asset(app, author_a):
     slide = Slide(deck=deck, position=1, title="Uno", code="print(1)", language="python")
     asset = Asset(
         slide=slide,
-        kind="image",
+        position=1,
         path="/tmp/fake.png",
         mime="image/png",
         size_bytes=10,
@@ -48,23 +48,30 @@ def test_cascade_deck_slide_asset(app, author_a):
     assert Asset.query.count() == 0
 
 
-def test_al_massimo_un_asset_per_kind(app, author_a):
+def test_piu_asset_dello_stesso_tipo_sulla_stessa_slide(app, author_a):
     deck = Deck(owner_id=author_a.id, title="Deck", slug="assets")
     slide = Slide(deck=deck, position=1)
     db.session.add(slide)
     db.session.commit()
 
-    for nome in ("uno.png", "due.png"):
+    for position, nome in enumerate(("uno.png", "due.png"), start=1):
         db.session.add(
             Asset(
                 slide_id=slide.id,
-                kind="image",
+                position=position,
                 path=f"/tmp/{nome}",
                 mime="image/png",
                 size_bytes=1,
                 original_name=nome,
             )
         )
-    with pytest.raises(IntegrityError):
-        db.session.commit()
-    db.session.rollback()
+    db.session.commit()
+
+    assert [asset.position for asset in slide.assets] == [1, 2]
+    assert all(asset.display == "image" for asset in slide.assets)
+
+
+def test_display_derivato_da_mime():
+    assert Asset(mime="image/png", position=1).display == "image"
+    assert Asset(mime="audio/mpeg", position=1).display == "audio"
+    assert Asset(mime="application/pdf", position=1).display == "file"

@@ -1,7 +1,6 @@
 """Modelli dati del dominio (vedi _docs/REQUISITI.md, sezione 2)."""
 
 from flask_login import UserMixin
-from sqlalchemy import UniqueConstraint
 
 from .extensions import db
 
@@ -87,7 +86,10 @@ class Slide(db.Model):
 
     deck = db.relationship("Deck", back_populates="slides")
     assets = db.relationship(
-        "Asset", back_populates="slide", cascade="all, delete-orphan"
+        "Asset",
+        back_populates="slide",
+        cascade="all, delete-orphan",
+        order_by="Asset.position",
     )
 
     def __repr__(self):
@@ -96,15 +98,12 @@ class Slide(db.Model):
 
 class Asset(db.Model):
     __tablename__ = "assets"
-    __table_args__ = (
-        UniqueConstraint("slide_id", "kind", name="uq_asset_slide_kind"),
-    )
 
     id = db.Column(db.Integer, primary_key=True)
     slide_id = db.Column(
         db.Integer, db.ForeignKey("slides.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    kind = db.Column(db.String(16), nullable=False)  # 'image' | 'audio'
+    position = db.Column(db.Integer, nullable=False, default=1)
     path = db.Column(db.String(512), nullable=False)
     mime = db.Column(db.String(100), nullable=False)
     size_bytes = db.Column(db.Integer, nullable=False)
@@ -112,5 +111,14 @@ class Asset(db.Model):
 
     slide = db.relationship("Slide", back_populates="assets")
 
+    @property
+    def display(self):
+        """Categoria di rendering, derivata dal MIME (image | audio | file)."""
+        if self.mime.startswith("image/"):
+            return "image"
+        if self.mime.startswith("audio/"):
+            return "audio"
+        return "file"
+
     def __repr__(self):
-        return f"<Asset {self.kind} slide={self.slide_id}>"
+        return f"<Asset {self.display} slide={self.slide_id} position={self.position}>"

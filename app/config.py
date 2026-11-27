@@ -23,6 +23,12 @@ def _size_from_env(name, default):
         return default
 
 
+def _count_from_env(name, default):
+    """Legge un conteggio positivo dall'ambiente, con fallback al default."""
+    value = _size_from_env(name, default)
+    return value if value > 0 else default
+
+
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "sviluppo-only-change-me")
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL") or (
@@ -37,6 +43,10 @@ class Config:
     )
     MAX_IMAGE_BYTES = _size_from_env("MAX_IMAGE_BYTES", 5 * 1024 * 1024)
     MAX_AUDIO_BYTES = _size_from_env("MAX_AUDIO_BYTES", 10 * 1024 * 1024)
+    MAX_ATTACHMENT_BYTES = _size_from_env(
+        "MAX_ATTACHMENT_BYTES", 10 * 1024 * 1024
+    )
+    MAX_ATTACHMENTS_PER_SLIDE = _count_from_env("MAX_ATTACHMENTS_PER_SLIDE", 10)
 
 
 class TestingConfig(Config):

@@ -2,7 +2,7 @@ from pathlib import Path
 
 from app.extensions import db
 
-from test_assets import PNG, upload
+from test_assets import PDF, PNG, upload
 from test_studio import login, new_slide
 
 
@@ -37,7 +37,7 @@ def test_player_pubblico_contiene_payload_e_import_map(client, deck_of_a):
     )
     slide = new_slide(client, deck_of_a.id)
     client.patch(f"/studio/slides/{slide['id']}", json={"code": "print('ciao')"})
-    upload(client, slide["id"], "image", PNG, "shot.png", "image/png")
+    upload(client, slide["id"], PNG, "shot.png", "image/png")
     client.post("/auth/logout")
 
     page = client.get("/play/deck-di-a")
@@ -70,7 +70,7 @@ def test_asset_pubblico_servito_ai_visitatori_solo_fino_al_unpublish(
 ):
     login(client)
     slide = new_slide(client, deck_of_a.id)
-    response = upload(client, slide["id"], "image", PNG, "shot.png", "image/png")
+    response = upload(client, slide["id"], PNG, "shot.png", "image/png")
     asset = response.get_json()["asset"]
     assert asset["url"].startswith("/studio/assets/")
 
@@ -92,6 +92,23 @@ def test_asset_pubblico_servito_ai_visitatori_solo_fino_al_unpublish(
     assert response.status_code == 302
     client.post("/auth/logout")
     assert client.get(public_url).status_code == 404
+
+
+def test_allegato_generico_pubblico_scaricabile(client, deck_of_a):
+    login(client)
+    slide = new_slide(client, deck_of_a.id)
+    asset = upload(
+        client, slide["id"], PDF, "manuale.pdf", "application/pdf"
+    ).get_json()["asset"]
+    publish(deck_of_a)
+    client.post("/auth/logout")
+
+    page = client.get(f"/play/assets/{asset['id']}")
+
+    assert page.status_code == 200
+    assert page.data == PDF
+    assert "attachment" in page.headers["Content-Disposition"]
+    assert page.headers["X-Content-Type-Options"] == "nosniff"
 
 
 def test_publish_e_unpublish_preservano_slug_e_sono_protetti(client, deck_of_a):

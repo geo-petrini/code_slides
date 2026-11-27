@@ -11,7 +11,7 @@ from flask import (
 from flask_login import current_user
 
 from ..models import Asset, Deck, Slide
-from ..uploads import safe_name
+from ..uploads import download_headers, safe_name
 
 play_bp = Blueprint("play", __name__)
 
@@ -26,7 +26,8 @@ def _can_view(deck):
 def _public_asset_payload(asset):
     return {
         "id": asset.id,
-        "kind": asset.kind,
+        "position": asset.position,
+        "display": asset.display,
         "mime": asset.mime,
         "size_bytes": asset.size_bytes,
         "original_name": asset.original_name,
@@ -96,4 +97,4 @@ def serve_public_asset(asset_id):
         current_app.config["UPLOAD_FOLDER"], filename, mimetype=asset.mime
     )
     response.headers["Cache-Control"] = "private, no-store"
-    return response
+    return download_headers(asset.mime, asset.original_name, response)

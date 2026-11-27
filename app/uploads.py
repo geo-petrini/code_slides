@@ -4,28 +4,44 @@ Il percorso salvato nel database è solo il nome file generato (UUID + estension
 la cartella viene configurata con ``UPLOAD_FOLDER`` e non è mai esposta al browser.
 """
 
+import mimetypes
 import shutil
 import uuid
 from pathlib import Path
+from urllib.parse import quote
 
 from flask import current_app
+from werkzeug.utils import secure_filename
 
 from .extensions import db
 
-ALLOWED_TYPES = {
-    "image": {
-        ".png": "image/png",
-        ".jpg": "image/jpeg",
-        ".jpeg": "image/jpeg",
-        ".webp": "image/webp",
-        ".gif": "image/gif",
-    },
-    "audio": {
-        ".mp3": "audio/mpeg",
-        ".wav": "audio/wav",
-        ".ogg": "audio/ogg",
-        ".m4a": "audio/mp4",
-    },
+IMAGE_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+}
+
+AUDIO_TYPES = {
+    ".mp3": "audio/mpeg",
+    ".wav": "audio/wav",
+    ".ogg": "audio/ogg",
+    ".m4a": "audio/mp4",
+}
+
+# I file serviti inline potrebbero eseguire script o contenere markup attivo.
+BLOCKED_EXTENSIONS = {
+    ".html", ".htm", ".xhtml", ".shtml", ".svg", ".js", ".mjs", ".cjs",
+    ".vbs", ".exe", ".dll", ".bat", ".cmd", ".com", ".ps1", ".sh", ".bash",
+    ".php", ".phtml", ".jsp", ".asp", ".aspx", ".jar", ".class", ".msi",
+    ".scr", ".hta", ".url", ".lnk",
+}
+
+BLOCKED_MIMES = {
+    "text/html", "application/xhtml+xml", "image/svg+xml",
+    "application/javascript", "text/javascript", "application/x-javascript",
+    "application/ecmascript", "text/vbscript", "application/x-msdownload",
 }
 
 
@@ -58,22 +74,39 @@ def _magic_ok(mime, head):
     return False
 
 
-def validate_upload(kind, storage):
-    """Valida il file e restituisce ``(estensione, mime, dimensione, nome)``."""
-    if kind not in ALLOWED_TYPES:
-        raise ValueError("Tipo di allegato non valido.")
+def validate_upload(storage):
+    """Valida il file e restituisce ``(estensione, mime, dimensione, nome)``.
+
+    Il MIME di immagini e audio è sempre derivato dall'estensione e verificato
+    con i byte iniziali; per gli altri tipi l'estensione determina il MIME,
+    con una deny-list dei formati pericolosi da servire inline.
+    """
     if storage is None or not storage.filename:
         raise ValueError("Nessun file selezionato.")
 
     original_name = Path(storage.filename.replace("\\", "/")).name
     extension = Path(original_name).suffix.lower()
-    if extension not in ALLOWED_TYPES[kind]:
-        raise ValueError("Estensione del file non consentita.")
-    mime = ALLOWED_TYPES[kind][extension]
-    if storage.mimetype and storage.mimetype.lower() != mime:
+
+    if extension in IMAGE_TYPES:
+        mime = IMAGE_TYPES[extension]
+        limit_key = "MAX_IMAGE_BYTES"
+        check_magic = True
+    elif extension in AUDIO_TYPES:
+        mime = AUDIO_TYPES[extension]
+        limit_key = "MAX_AUDIO_BYTES"
+        check_magic = True
+    else:
+        if extension in BLOCKED_EXTENSIONS:
+            raise ValueError("Tipo di file non consentito.")
+        mime = mimetypes.guess_type(original_name)[0] or "application/octet-stream"
+        if mime in BLOCKED_MIMES:
+            raise ValueError("Tipo di file non consentito.")
+        limit_key = "MAX_ATTACHMENT_BYTES"
+        check_magic = False
+
+    if check_magic and storage.mimetype and storage.mimetype.lower() != mime:
         raise ValueError("Il tipo del file non corrisponde all'estensione.")
 
-    limit_key = "MAX_IMAGE_BYTES" if kind == "image" else "MAX_AUDIO_BYTES"
     limit = current_app.config[limit_key]
     storage.stream.seek(0, 2)
     size = storage.stream.tell()
@@ -85,16 +118,19 @@ def validate_upload(kind, storage):
             f"File troppo grande: il limite è {limit // (1024 * 1024)} MB."
         )
 
-    head = storage.stream.read(12)
-    storage.stream.seek(0)
-    if not _magic_ok(mime, head):
-        raise ValueError("Il contenuto del file non corrisponde al formato dichiarato.")
+    if check_magic:
+        head = storage.stream.read(12)
+        storage.stream.seek(0)
+        if not _magic_ok(mime, head):
+            raise ValueError(
+                "Il contenuto del file non corrisponde al formato dichiarato."
+            )
     return extension, mime, size, original_name[:255]
 
 
-def save_upload(kind, storage):
+def save_upload(storage):
     """Valida e scrive il file su disco; restituisce i metadati per il database."""
-    extension, mime, size, original_name = validate_upload(kind, storage)
+    extension, mime, size, original_name = validate_upload(storage)
     filename = f"{uuid.uuid4().hex}{extension}"
     folder = upload_dir()
     folder.mkdir(parents=True, exist_ok=True)
@@ -105,6 +141,19 @@ def save_upload(kind, storage):
         "size_bytes": size,
         "original_name": original_name,
     }
+
+
+def download_headers(mime, original_name, response):
+    """Impedisce l'esecuzione inline dei file non immagine/audio."""
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    if mime.startswith(("image/", "audio/")):
+        return response
+    safe = secure_filename(original_name) or "download"
+    response.headers["Content-Disposition"] = (
+        f"attachment; filename=\"{safe}\"; "
+        f"filename*=UTF-8''{quote(original_name)}"
+    )
+    return response
 
 
 def safe_name(filename):
