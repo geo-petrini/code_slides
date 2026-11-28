@@ -109,6 +109,26 @@ che restano esclusivi dell'anteprima dell'editor. Una bozza restituisce 404 a ch
 non è l'autore; lo stesso controllo vale per gli asset serviti da
 `/play/assets/<id>`.
 
+### Export (M8)
+
+Ogni deck può essere scaricato come `<titolo>.codeslides.zip` dal pulsante
+"Esporta ZIP" nello studio o nell'editor, oppure da CLI:
+
+```bash
+flask export-deck 1                 # scrive ./Deck-di-A.codeslides.zip
+flask export-deck 1 -o backup.zip   # percorso esplicito
+```
+
+L'archivio contiene `manifest.json` e i file sotto `assets/`. Il manifest è
+versionato (`format: code-slides`, `schema_version: 1`, `db_revision`,
+`exported_at`, `generator`), conserva titolo/descrizione/tema/`status` del deck
+(solo informativo) e l'ordine di slide e allegati. Ogni allegato ha `ref`, `path`,
+`original_name`, `mime`, `size_bytes` e `sha256`. Non compaiono slug, owner, ID
+del database né timestamp interni: sono dati locali all'installazione.
+Endpoint e CLI sono riservati all'autore del deck (la CLI lavora sul DB attivo).
+`validate_manifest()` rifiuta con errore esplicito formati sconosciuti e
+versioni non supportate.
+
 ### Test
 
 ```bash
@@ -125,7 +145,8 @@ app/
   config.py        # Config / TestingConfig, load_dotenv()
   extensions.py    # db, migrate, login_manager, csrf
   models.py        # User, Deck, Slide, Asset
-  cli.py           # flask create-author
+  deck_format.py   # manifest versionato, validazione, export ZIP
+  cli.py           # flask create-author, export-deck, cleanup-assets
   auth/            # login/logout
   studio/          # area autore: CRUD, autosave, allegati, riordino, duplica
   play/            # gallery, player e asset pubblici

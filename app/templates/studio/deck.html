@@ -24,6 +24,7 @@
   {% if deck.status == 'published' %}
     <a class="btn btn-sm btn-outline-success" href="{{ url_for('play.play_deck', slug=deck.slug) }}">Vedi pubblico</a>
   {% endif %}
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('studio.export_deck', deck_id=deck.id) }}">Esporta ZIP</a>
 </div>
 {% endblock %}
 

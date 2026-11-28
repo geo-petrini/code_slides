@@ -27,6 +27,7 @@
         {% if deck.status == 'published' %}
           <a class="btn btn-sm btn-outline-success" href="{{ url_for('play.play_deck', slug=deck.slug) }}">Vedi pubblico</a>
         {% endif %}
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('studio.export_deck', deck_id=deck.id) }}">Esporta ZIP</a>
         <form method="post" action="{{ url_for('studio.set_deck_status', deck_id=deck.id) }}" class="d-inline ms-auto">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="status" value="{{ 'draft' if deck.status == 'published' else 'published' }}">

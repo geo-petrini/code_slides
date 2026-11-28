@@ -14,6 +14,7 @@ from flask import (
     current_app,
     flash,
     jsonify,
+    make_response,
     redirect,
     render_template,
     request,
@@ -21,7 +22,9 @@ from flask import (
     url_for,
 )
 from flask_login import current_user, login_required
+from werkzeug.utils import secure_filename
 
+from ..deck_format import EXPORT_SUFFIX, FormatError, export_zip
 from ..extensions import db
 from ..models import Asset, Deck, Slide
 from ..uploads import (
@@ -197,6 +200,25 @@ def deck_detail(deck_id):
         slides_payload=_slides_payload(deck)["slides"],
         max_assets=current_app.config["MAX_ATTACHMENTS_PER_SLIDE"],
     )
+
+
+@studio_bp.route("/decks/<int:deck_id>/export")
+@login_required
+def export_deck(deck_id):
+    """Scarica il deck come archivio ZIP versionato (solo per il proprietario)."""
+    deck = get_owned_deck(deck_id)
+    try:
+        data = export_zip(deck)
+    except FormatError as error:
+        return _bad_request(str(error))
+    name = secure_filename(deck.title) or "deck"
+    response = make_response(data)
+    response.headers["Content-Type"] = "application/zip"
+    response.headers["Content-Disposition"] = (
+        f'attachment; filename="{name}{EXPORT_SUFFIX}"'
+    )
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @studio_bp.route("/decks/<int:deck_id>", methods=["PATCH"])
