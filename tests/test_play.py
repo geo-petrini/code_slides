@@ -11,6 +11,38 @@ def publish(deck):
     db.session.commit()
 
 
+def test_home_descrive_il_prodotto_senza_call_to_registrazione(client):
+    page = client.get("/")
+    assert page.status_code == 200
+
+    html = page.get_data(as_text=True)
+    main = html.split("<main", 1)[1]
+    for text in (
+        "Slide di codice che si trasformano",
+        "Code Slides trasforma",
+        "lezione interattiva",
+        "Cosa puoi fare",
+        "Prepara la spiegazione",
+        "Lascia guidare chi guarda",
+        "Come funziona",
+        "Pensato per l'apprendimento",
+        "Per chi insegna",
+        "Per chi impara",
+        "Magic Move",
+        "ufficiale=False",
+        "Sfoglia i deck",
+    ):
+        assert text in main
+
+    assert "Registrati" not in main
+    assert 'href="/play/"' in main
+
+    root = Path(__file__).resolve().parents[1]
+    css = (root / "app" / "static" / "app.css").read_text(encoding="utf-8")
+    assert ".home-code .home-add" in css
+    assert ".home-code .home-remove" in css
+
+
 def test_gallery_mostra_solo_deck_pubblicati(client, deck_of_a, deck_of_b):
     publish(deck_of_a)
 

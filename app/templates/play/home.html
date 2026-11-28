@@ -1,7 +1,166 @@
 {% extends "base.html" %}
-{% block title %}Code Slides{% endblock %}
+{% block title %}Code Slides · Slide di codice animate{% endblock %}
 {% block content %}
-<h1 class="h3">Code Slides</h1>
-<p>Slide di codice con animazioni Magic Move tra una slide e la successiva.</p>
-<p><a href="{{ url_for('play.play_index') }}">Sfoglia i deck pubblicati</a> oppure apri direttamente <code>/play/&lt;slug&gt;</code>.</p>
+<section class="card shadow-sm p-4 p-md-5 mb-5">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-7">
+      <p class="small fw-semibold text-uppercase text-secondary mb-2">Per lezioni, workshop e code review</p>
+      <h1 class="display-5 fw-bold">Slide di codice che si trasformano, non solo cambiano.</h1>
+      <p class="lead mt-3">
+        Code Slides trasforma una sequenza di snippet in una lezione interattiva:
+        il codice resta al centro e i token che cambiano si animano con Magic Move,
+        così chi guarda vede subito il passaggio da spiegare.
+      </p>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <a class="btn btn-primary btn-lg" href="{{ url_for('play.play_index') }}">Sfoglia i deck</a>
+        {% if current_user.is_authenticated %}
+          <a class="btn btn-outline-secondary btn-lg" href="{{ url_for('studio.index') }}">Vai allo Studio</a>
+        {% endif %}
+      </div>
+      <p class="small text-muted mt-3 mb-0">Nessun account è necessario per guardare un deck pubblico.</p>
+    </div>
+    <div class="col-lg-5">
+      <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center small text-muted">
+          <span>Lezione di esempio</span><span class="badge text-bg-secondary">2 / 3</span>
+        </div>
+        <pre class="home-code mb-0"><code>def saluta(nome):
+    return f"Ciao, {nome}!"</code></pre>
+        <div class="card-footer">
+          <div class="progress" style="height: .35rem" aria-hidden="true">
+            <div class="progress-bar" style="width: 66%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="mb-5">
+  <h2 class="h4 mb-3">Cosa puoi fare</h2>
+  <div class="row g-3">
+    <div class="col-md-4">
+      <article class="card h-100">
+        <div class="card-body">
+          <span class="badge text-bg-primary mb-2">01</span>
+          <h3 class="h6 card-title">Prepara la spiegazione</h3>
+          <p class="card-text small text-muted mb-0">
+            Un editor con evidenziazione per più linguaggi, un commento Markdown per
+            il testo della lezione e allegati con input, output o schemi.
+          </p>
+        </div>
+      </article>
+    </div>
+    <div class="col-md-4">
+      <article class="card h-100">
+        <div class="card-body">
+          <span class="badge text-bg-primary mb-2">02</span>
+          <h3 class="h6 card-title">Mostra il passaggio</h3>
+          <p class="card-text small text-muted mb-0">
+            L'anteprima confronta le slide: i token uguali restano fermi, quelli nuovi
+            entrano in verde e quelli rimossi escono in rosso. L'attenzione va dritta
+            alla parte che cambia.
+          </p>
+        </div>
+      </article>
+    </div>
+    <div class="col-md-4">
+      <article class="card h-100">
+        <div class="card-body">
+          <span class="badge text-bg-primary mb-2">03</span>
+          <h3 class="h6 card-title">Lascia guidare chi guarda</h3>
+          <p class="card-text small text-muted mb-0">
+            Il player si naviga con bottoni, frecce o swipe, senza autoplay e senza
+            account. Lo slug stabile fa sempre ritrovare la stessa lezione.
+          </p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="mb-5">
+  <h2 class="h4 mb-3">Come funziona</h2>
+  <ol class="list-group list-group-numbered">
+    <li class="list-group-item">
+      <strong>Crea un deck</strong> e dai un titolo: è il contenitore delle tue slide.
+    </li>
+    <li class="list-group-item">
+      <strong>Aggiungi le slide</strong> una per una, con codice, commento e allegati.
+    </li>
+    <li class="list-group-item">
+      <strong>Pubblica</strong> quando sei pronto e condividi il link <code>/play/&lt;slug&gt;</code>.
+    </li>
+  </ol>
+</section>
+
+<section class="mb-5">
+  <h2 class="h4 mb-3">Pensato per l'apprendimento</h2>
+  <div class="row g-3">
+    <div class="col-md-6">
+      <article class="card h-100">
+        <div class="card-body">
+          <h3 class="h6 card-title">Per chi insegna</h3>
+          <ul class="small text-muted mb-0">
+            <li>Una slide per ogni passaggio, con il commento che spiega il perché.</li>
+            <li>Allegati per mostrare input, output o diagrammi senza uscire dal deck.</li>
+            <li>Un link stabile: pubblichi una volta e aggiorni sempre lo stesso deck.</li>
+          </ul>
+        </div>
+      </article>
+    </div>
+    <div class="col-md-6">
+      <article class="card h-100">
+        <div class="card-body">
+          <h3 class="h6 card-title">Per chi impara</h3>
+          <ul class="small text-muted mb-0">
+            <li>Naviga con bottoni, frecce o swipe: il ritmo lo scegli tu.</li>
+            <li>Nessun autoplay: l'animazione parte solo quando cambi slide.</li>
+            <li>Puoi copiare il codice e rivedere gli allegati quando vuoi.</li>
+          </ul>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="mb-5">
+  <h2 class="h4 mb-1">Un esempio di Magic Move</h2>
+  <p class="text-muted small mb-3">
+    Due slide consecutive: in anteprima il primo rigo resta fermo, mentre la riga di ritorno viene sostituita.
+    È il modo più rapido per mostrare a una classe cosa è cambiato.
+  </p>
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="card h-100">
+        <div class="card-header small text-muted">Slide 1</div>
+        <pre class="home-code mb-0"><code>def saluta(nome):
+    return f"Ciao, {nome}!"</code></pre>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card h-100">
+        <div class="card-header small text-muted">Slide 2</div>
+        <pre class="home-code mb-0"><code>def saluta(nome, <span class="home-add">ufficiale=False</span>):
+    <span class="home-remove">return f"Ciao, {nome}!"</span>
+    <span class="home-add">titolo = "Dott." if ufficiale else ""</span>
+    <span class="home-add">return f"Ciao, {titolo} {nome}!"</span></code></pre>
+      </div>
+    </div>
+  </div>
+  <p class="small text-muted mt-2 mb-0">
+    Verde = token aggiunti, rosso barrato = token rimossi. Il risultato è una transizione
+    continua invece di un semplice cambio di schermata.
+  </p>
+</section>
+
+<section class="card text-center p-4">
+  <h2 class="h5 mb-2">Pronto a provare?</h2>
+  <p class="text-muted mb-3">Prepara una lezione, aggiungi le slide e condividi il link pubblico.</p>
+  {% if current_user.is_authenticated %}
+    <a class="btn btn-primary" href="{{ url_for('studio.index') }}">Apri lo Studio</a>
+  {% else %}
+    <a class="btn btn-outline-primary" href="{{ url_for('play.play_index') }}">Guarda i deck pubblicati</a>
+  {% endif %}
+</section>
 {% endblock %}
