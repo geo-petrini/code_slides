@@ -10,7 +10,7 @@ from flask import (
 )
 from flask_login import current_user
 
-from ..models import Asset, Deck, Slide
+from ..models import Asset, Deck, Slide, User
 from ..uploads import download_headers, safe_name
 
 play_bp = Blueprint("play", __name__)
@@ -77,6 +77,14 @@ def play_deck(slug):
         deck=deck,
         slides_payload=_public_slides_payload(deck),
     )
+
+
+@play_bp.route("/u/<int:user_id>")
+def public_profile(user_id):
+    """Profilo pubblico: solo account attivi, senza email."""
+    user = User.query.filter_by(id=user_id, active=True).first_or_404()
+    decks = Deck.query.filter_by(owner_id=user.id, status="published").all()
+    return render_template("play/public_profile.html", user=user, decks=decks)
 
 
 @play_bp.route("/play/assets/<int:asset_id>")

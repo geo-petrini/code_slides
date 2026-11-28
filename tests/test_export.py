@@ -9,6 +9,7 @@ from app.deck_format import (
     FORMAT_NAME,
     SCHEMA_VERSION,
     build_manifest,
+    current_db_revision,
     export_zip,
     validate_manifest,
 )
@@ -68,7 +69,7 @@ def test_manifest_versionato_senza_dati_locali(app, full_deck):
 
     assert manifest["format"] == FORMAT_NAME
     assert manifest["schema_version"] == SCHEMA_VERSION
-    assert manifest["db_revision"] == "c7d1e9f2a3b4"
+    assert manifest["db_revision"] == current_db_revision()
     assert manifest["exported_at"] == "2026-11-28T00:00:00Z"
     assert manifest["generator"] == "code-slides"
     assert manifest["deck"] == {

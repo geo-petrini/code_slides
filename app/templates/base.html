@@ -77,6 +77,9 @@
                 </button>
                 <ul class="dropdown-menu dropdown-menu-lg-end" aria-labelledby="userMenu">
                   <li><a class="dropdown-item" href="{{ url_for('studio.profile') }}">Profilo</a></li>
+                  {% if current_user.is_admin %}
+                    <li><a class="dropdown-item" href="{{ url_for('admin.index') }}">Amministrazione</a></li>
+                  {% endif %}
                   <li><hr class="dropdown-divider"></li>
                   <li>
                     <form method="post" action="{{ url_for('auth.logout') }}">
@@ -88,6 +91,7 @@
               </div>
             {% else %}
               <a class="nav-link" href="{{ url_for('auth.login') }}">Accedi</a>
+              <a class="btn btn-sm btn-outline-primary" href="{{ url_for('auth.register') }}">Registrati</a>
             {% endif %}
           </div>
         </div>

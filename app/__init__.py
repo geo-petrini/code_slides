@@ -31,10 +31,13 @@ def create_app(config_object=None, config_overrides=None):
     @login_manager.user_loader
     def load_user(user_id):
         try:
-            return db.session.get(User, int(user_id))
+            user = db.session.get(User, int(user_id))
         except (TypeError, ValueError):
             return None
+        # Un utente sospeso perde subito anche le sessioni già aperte.
+        return user if user is not None and user.is_active else None
 
+    from .admin import admin_bp
     from .auth import auth_bp
     from .play import play_bp
     from .studio import studio_bp
@@ -42,6 +45,7 @@ def create_app(config_object=None, config_overrides=None):
     app.register_blueprint(auth_bp)
     app.register_blueprint(studio_bp)
     app.register_blueprint(play_bp)
+    app.register_blueprint(admin_bp)
 
     from .cli import register_cli
 

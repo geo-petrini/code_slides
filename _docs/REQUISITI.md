@@ -220,6 +220,17 @@ REQUISITI.md
 - `POST /studio/import` (pagina dedicata, scelta con l'umano) e CLI `flask import-deck`: nuovo deck dell'autore corrente in `draft`, slug e ID nuovi, posizioni preservate, limiti correnti applicati. Validazione di dimensioni, numero di file, percorsi sotto `assets/`, checksum, MIME e byte iniziali; staging su disco e transazione con rollback. Test di round-trip e di casi malevoli.
 - *Accettazione*: export→import→export preserva i contenuti; nessun deck parziale in caso di errore; traversal, checksum errato e limiti superati rifiutati.
 
+**M10, account e ruoli**
+- `User` con `active`, `display_name`, `bio` e migrazione Alembic da `c7d1e9f2a3b4`. `is_active` per Flask-Login: la sospensione blocca login e sessioni correnti, ma i deck pubblicati restano visibili.
+- Registrazione self-service `/auth/register` (email, password minima 8 caratteri, conferma) senza verifica email; primo admin da `flask create-admin` con `ADMIN_EMAIL`/`ADMIN_PASSWORD`, promozioni da UI o `flask set-role`.
+- `/admin/`: ricerca utenti, sospensione, riattivazione, promozione/retrocessione, eliminazione con conferma; l'eliminazione rimuove deck, slide e file su disco. Salvaguardie su sé stesso e sull'ultimo admin.
+- Profilo `/studio/profile` modificabile (nome visualizzato, bio, conteggio deck pubblicati) e profilo pubblico `/u/<id>` senza email.
+- *Accettazione*: registrazione duplicata rifiutata; sospeso non accede e perde la sessione; admin gestisce gli altri account; non-admin riceve 403; profilo pubblico mostra solo account attivi.
+
+**M12 (richiesta aperta, da non dimenticare), gestione deck degli utenti eliminati**
+- L'admin deve poter **esportare e importare deck per conto di altri utenti** e/o **riassegnare i deck di un account eliminato** (anche a sé stesso), così si può rimuovere un utente senza cancellare i suoi contenuti.
+- Rinvio esplicito dell'umano: non implementare in M10; documentare qui e riprendere in una feature branch dedicata. Per ora la conferma di eliminazione avvisa che i deck verranno cancellati e suggerisce di esportarli prima.
+
 ---
 
 ## 8. Decisioni
@@ -272,14 +283,17 @@ REQUISITI.md
 | Anteprima tecnica | Il nodo dell'anteprima porta la classe `shiki-magic-move-container` (posizionamento e transizioni CSS); il replay usa la coda sequenziale per evitare sovrapposizioni. L'altezza del contenitore viene prenotata con un clone nascosto (`.preview-code-measure`) e ripristinata a fine animazione. |
 | Immagine ingrandita | Pulsante "Ingrandisci immagine" → `<dialog>` modale con la stessa immagine; chiusura con pulsante, backdrop o Esc. |
 | Indicatori slide | 📎 per allegati, 💬 per commento nella lista delle slide. |
-| Credenziali autore | `AUTHOR_EMAIL` e `AUTHOR_PASSWORD` in `.env` (gitignorato), caricati con `python-dotenv`; `.env.example` e README documentati. Nessuna password come argomento CLI. |
+| Credenziali (decisione umana M10) | `ADMIN_EMAIL` e `ADMIN_PASSWORD` in `.env` (gitignorato), caricati con `python-dotenv` e usati da `flask create-admin`; sostituiscono `AUTHOR_EMAIL`/`AUTHOR_PASSWORD`. Nessuna password come argomento CLI. |
+| Registrazione e ruoli (decisione umana M10) | Self-service senza verifica email, ruolo `author`; admin creato da CLI e promozioni da UI/`flask set-role`. Sospensione reversibile con blocco immediato delle sessioni; deck pubblicati non vengono nascosti. |
+| Eliminazione utente (decisione umana M10) | Conferma esplicita con conteggio deck; per ora i deck vengono cancellati insieme all'account. Export/import lato admin e riassegnazione dei deck sono rinviati e tracciati come M12. |
 
 ### Assunzioni dell'agent (da confermare o correggere nelle milestone successive)
 1. **Il visitatore è anonimo** e accede tramite link pubblico, senza account. Se serve un login anche per i visitatori, va definito prima di M4.
-2. **Gli autori si creano da CLI** (`flask create-author`), senza registrazione pubblica; credenziali lette da `.env`.
+2. ~~Gli autori si creano da CLI~~ — **superata in M10**: ora c'è registrazione pubblica; solo il primo admin nasce da CLI (`flask create-admin`).
 3. **Allegati illimitati per tipo**, con un massimo configurabile per slide (M6: `MAX_ATTACHMENTS_PER_SLIDE`).
 4. **Nessun export HTML autonomo scaricabile**; l'export previsto è il deck in ZIP con manifest versionato (M8-M9).
 5. **Un solo tema Shiki per deck**, scelto dall'autore da un elenco ristretto.
 
 ### Ancora aperte
-- Strategia di deploy (locale, VPS, container).
+- ~~Strategia di deploy~~ — **chiusa**: l'umano ha aggiunto Dockerfile e compose.
+- M12: export/import di deck da parte dell'admin e riassegnazione dei deck di utenti eliminati (vedi milestone qui sopra).

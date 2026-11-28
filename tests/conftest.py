@@ -59,6 +59,15 @@ def author_b(app):
 
 
 @pytest.fixture
+def admin_user(app):
+    user = User(email="admin@example.com", role="admin")
+    user.set_password("password-admin")
+    db.session.add(user)
+    db.session.commit()
+    return user
+
+
+@pytest.fixture
 def deck_of_a(app, author_a):
     deck = Deck(owner_id=author_a.id, title="Deck di A", slug="deck-di-a")
     db.session.add(deck)

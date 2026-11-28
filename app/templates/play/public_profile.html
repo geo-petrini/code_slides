@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ user.display_label }} · Code Slides{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">{{ user.display_label }}</h1>
+<p class="text-muted">{{ user.bio or 'Nessuna biografia.' }}</p>
+<p class="small text-muted">Membro dal {{ user.created_at.strftime('%d/%m/%Y') if user.created_at else '—' }}</p>
+
+<h2 class="h5 mt-4 mb-3">Deck pubblicati ({{ decks|length }})</h2>
+{% if decks %}
+  <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+    {% for deck in decks %}
+      <div class="col">
+        <div class="card h-100">
+          <div class="card-body">
+            <h3 class="h6 card-title">{{ deck.title }}</h3>
+            <p class="card-text small text-muted">{{ deck.description }}</p>
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('play.play_deck', slug=deck.slug) }}">Guarda</a>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <p class="text-muted">Nessun deck pubblicato.</p>
+{% endif %}
+{% endblock %}

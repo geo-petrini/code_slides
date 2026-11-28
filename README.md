@@ -4,7 +4,8 @@ App web per costruire deck di slide di codice con transizioni **Magic Move** tra
 slide consecutive. Stato attuale: **pubblicazione, gallery e player visitatore
 (M4)** — editor con CodeMirror 6, anteprima Shiki/Magic Move, temi chiaro/scuro,
 commento Markdown, upload immagine/audio, autosave, riordino e duplica slide,
-più la gallery dei deck pubblicati e il player anonimo con navigazione manuale.
+gallery e player anonimo, export/import ZIP, registrazione, profili e gestione
+utenti da parte dell'amministratore (M10).
 
 ## Avvio
 
@@ -30,8 +31,8 @@ Poi modifica `.env`:
 | Variabile | Uso |
 |---|---|
 | `SECRET_KEY` | chiave segreta di Flask; usa una stringa casuale lunga |
-| `AUTHOR_EMAIL` | email dell'autore creato da `flask create-author` |
-| `AUTHOR_PASSWORD` | password dello stesso autore |
+| `ADMIN_EMAIL` | email del primo admin creato da `flask create-admin` |
+| `ADMIN_PASSWORD` | password dello stesso admin |
 | `DATABASE_URL` | opzionale; di default `instance/code_slides.sqlite3` |
 | `UPLOAD_FOLDER` | opzionale; di default `instance/uploads` |
 | `MAX_IMAGE_BYTES` | opzionale; default `5242880` (5 MB) |
@@ -43,17 +44,18 @@ Il caricamento avviene con `python-dotenv` (`load_dotenv()` in `app/config.py`),
 quindi le variabili sono disponibili sia per l'app sia per i comandi CLI.
 Non mettere mai `.env` sotto version control: è già escluso da `.gitignore`.
 
-### Database e autore
+### Database e primo admin
 
 ```bash
 export FLASK_APP=app
 flask db upgrade
-flask create-author
+flask create-admin
 ```
 
-`create-author` legge `AUTHOR_EMAIL` e `AUTHOR_PASSWORD` dal `.env`, crea un
-utente con ruolo `author` e non stampa la password. Non esiste registrazione
-pubblica: gli autori si creano solo da CLI.
+`create-admin` legge `ADMIN_EMAIL` e `ADMIN_PASSWORD` dal `.env`, crea un
+utente con ruolo `admin` e non stampa la password. Gli altri account nascono
+da `/auth/register` (ruolo `author`) e possono essere promossi da `/admin/` o
+da `flask set-role <email> admin`.
 
 ### Server di sviluppo
 
@@ -62,8 +64,9 @@ flask run --debug
 ```
 
 - `/` — home pubblica
-- `/auth/login` — login autore
+- `/auth/login` — login; `/auth/register` — registrazione self-service
 - `/studio/` — elenco dei propri deck, creazione e pubblicazione
+- `/studio/profile` — profilo modificabile; `/u/<id>` — profilo pubblico
 - `/studio/decks/<id>` — editor (miniature / codice+commento+allegati / anteprima)
 - `/studio/decks/<id>/status` — POST per pubblicare o tornare in bozza
 - `/play/` — gallery dei soli deck pubblicati
@@ -140,7 +143,7 @@ vengono scartati. Attenzione: un nuovo deck con lo stesso titolo riceve uno slug
 differente.
 
 Equivalente da CLI (l'owner può essere scelto con `--owner`, altrimenti usa
-`AUTHOR_EMAIL`):
+`ADMIN_EMAIL`):
 
 ```bash
 flask import-deck backup.codeslides.zip --owner autore@example.com
@@ -152,6 +155,21 @@ traversal), checksum, MIME e byte iniziali, applicando i limiti correnti di
 upload. La creazione è transazionale: in caso di errore non resta alcun deck
 parziale e i file già scritti vengono rimossi. Round-trip export → import →
 export preserva i contenuti.
+
+### Account e amministrazione (M10)
+
+La registrazione è self-service su `/auth/register` (email + password di almeno
+8 caratteri e conferma, senza verifica via email): crea un autore e accede subito.
+Il profilo su `/studio/profile` permette di cambiare nome visualizzato e
+biografia; `/u/<id>` mostra la versione pubblica, senza email.
+
+Un account amministratore si crea con `flask create-admin` (credenziali da `.env`)
+oppure promuovendo un autore con `flask set-role autore@example.com admin`.
+Da `/admin/` l'admin può cercare utenti, sospenderli/riattivarli, cambiare il
+ruolo ed eliminarli. La sospensione blocca login e sessioni esistenti, ma i deck
+già pubblicati restano visibili; l'eliminazione rimuove anche deck, slide e file
+su disco, dopo una pagina di conferma. Non si può toccare il proprio account né
+rimuovere l'ultimo admin.
 
 ### Test
 
@@ -170,15 +188,18 @@ app/
   extensions.py    # db, migrate, login_manager, csrf
   models.py        # User, Deck, Slide, Asset
   deck_format.py   # manifest versionato, validazione, export/import ZIP
-  cli.py           # flask create-author, export-deck, import-deck, cleanup-assets
-  auth/            # login/logout
-  studio/          # area autore: CRUD, autosave, allegati, riordino, import
+  cli.py           # flask create-admin, set-role, export-deck, import-deck, cleanup-assets
+  admin/           # gestione utenti (sospensione, ruoli, eliminazione)
+  auth/            # login, logout e registrazione
+  studio/          # area autore: CRUD, autosave, allegati, riordino, import, profilo
   play/            # gallery, player e asset pubblici
   uploads.py       # validazione, salvataggio e cleanup degli allegati
   templates/
     _importmap.html  # CDN pinnate condivise tra editor e player
-    studio/        # elenco deck ed editor con anteprima
-    play/          # gallery e player visitatore
+    admin/         # elenco utenti e conferma eliminazione
+    auth/          # login e registrazione
+    studio/        # elenco deck, editor con anteprima e profilo
+    play/          # gallery, player e profilo pubblico
   static/
     editor.js      # CodeMirror, Magic Move, Markdown, upload, autosave
     editor.css     # layout editor, temi e anteprima

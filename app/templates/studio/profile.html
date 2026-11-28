@@ -1,15 +1,42 @@
 {% extends "base.html" %}
 {% block title %}Profilo · Code Slides{% endblock %}
 {% block content %}
-<h1 class="h3 mb-4">Profilo</h1>
-<div class="card">
-  <div class="card-body">
-    <dl class="row mb-0">
-      <dt class="col-sm-3">Email</dt><dd class="col-sm-9">{{ user.email }}</dd>
-      <dt class="col-sm-3">Ruolo</dt><dd class="col-sm-9">{{ user.role }}</dd>
-      <dt class="col-sm-3">Membro dal</dt><dd class="col-sm-9">{{ user.created_at.strftime('%d/%m/%Y') if user.created_at else '—' }}</dd>
-    </dl>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <h1 class="h3 mb-3">Il tuo profilo</h1>
+    <div class="card mb-3">
+      <div class="card-body">
+        <h2 class="h5">{{ user.display_label }}</h2>
+        <p class="text-muted small mb-2">{{ user.bio or 'Nessuna biografia.' }}</p>
+        <dl class="row mb-0 small">
+          <dt class="col-sm-4">Email</dt><dd class="col-sm-8">{{ user.email }}</dd>
+          <dt class="col-sm-4">Ruolo</dt><dd class="col-sm-8">{{ user.role }}</dd>
+          <dt class="col-sm-4">Membro dal</dt><dd class="col-sm-8">{{ user.created_at.strftime('%d/%m/%Y') if user.created_at else '—' }}</dd>
+          <dt class="col-sm-4">Deck pubblicati</dt><dd class="col-sm-8">{{ published }}</dd>
+        </dl>
+        <a class="btn btn-sm btn-outline-secondary mt-3" href="{{ url_for('play.public_profile', user_id=user.id) }}">Vedi profilo pubblico</a>
+      </div>
+    </div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('studio.index') }}">Torna ai deck</a>
+  </div>
+
+  <div class="col-lg-5">
+    <h2 class="h5 mb-3">Modifica profilo</h2>
+    <form method="post" action="{{ url_for('studio.edit_profile') }}" class="card card-body d-flex flex-column gap-3">
+      {{ form.hidden_tag() }}
+      <div>
+        {{ form.display_name.label(class="form-label") }}
+        {{ form.display_name(class="form-control", maxlength=80) }}
+        {% for error in form.display_name.errors %}<div class="alert alert-danger py-1 small" role="alert">{{ error }}</div>{% endfor %}
+      </div>
+      <div>
+        {{ form.bio.label(class="form-label") }}
+        {{ form.bio(class="form-control", rows=5, maxlength=500) }}
+        <div class="form-text">Massimo 500 caratteri.</div>
+        {% for error in form.bio.errors %}<div class="alert alert-danger py-1 small" role="alert">{{ error }}</div>{% endfor %}
+      </div>
+      <div>{{ form.submit(class="btn btn-primary") }}</div>
+    </form>
   </div>
 </div>
-<a class="btn btn-outline-secondary mt-3" href="{{ url_for('studio.index') }}">Torna ai deck</a>
 {% endblock %}

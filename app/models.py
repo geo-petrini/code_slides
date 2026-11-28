@@ -12,11 +12,29 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(255), unique=True, nullable=False, index=True)
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(32), nullable=False, default="author")
+    active = db.Column(
+        db.Boolean, nullable=False, default=True, server_default=db.true()
+    )
+    display_name = db.Column(db.String(80), nullable=False, default="")
+    bio = db.Column(db.Text, nullable=False, default="")
     created_at = db.Column(db.DateTime, nullable=False, server_default=db.func.now())
 
     decks = db.relationship(
         "Deck", back_populates="owner", cascade="all, delete-orphan"
     )
+
+    @property
+    def is_active(self):
+        """Flask-Login usa questa proprietà: un utente sospeso non può accedere."""
+        return bool(self.active)
+
+    @property
+    def is_admin(self):
+        return self.role == "admin"
+
+    @property
+    def display_label(self):
+        return self.display_name.strip() or self.email
 
     def set_password(self, password):
         from werkzeug.security import generate_password_hash

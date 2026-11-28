@@ -54,6 +54,7 @@ from ..uploads import (
     save_upload,
     upload_dir,
 )
+from .forms import ProfileForm
 
 studio_bp = Blueprint("studio", __name__, url_prefix="/studio")
 
@@ -174,8 +175,27 @@ def create_deck():
 @studio_bp.route("/profile")
 @login_required
 def profile():
-    """Pagina minimale del profilo, da ampliare nelle prossime milestone."""
-    return render_template("studio/profile.html", user=current_user)
+    form = ProfileForm(obj=current_user)
+    published = Deck.query.filter_by(
+        owner_id=current_user.id, status="published"
+    ).count()
+    return render_template(
+        "studio/profile.html", user=current_user, form=form, published=published
+    )
+
+
+@studio_bp.route("/profile/edit", methods=["POST"])
+@login_required
+def edit_profile():
+    form = ProfileForm()
+    if not form.validate_on_submit():
+        flash("Controlla i campi del profilo.", "error")
+        return redirect(url_for("studio.profile"))
+    current_user.display_name = form.display_name.data.strip()
+    current_user.bio = form.bio.data.strip()
+    db.session.commit()
+    flash("Profilo aggiornato.", "success")
+    return redirect(url_for("studio.profile"))
 
 
 @studio_bp.route("/decks/<int:deck_id>")

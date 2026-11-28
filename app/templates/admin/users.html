@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Utenti · Code Slides{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <h1 class="h3 mb-0">Gestione utenti</h1>
+  <form class="d-flex gap-2" method="get">
+    <input class="form-control form-control-sm" type="search" name="q" value="{{ q }}" placeholder="Cerca email o nome" aria-label="Cerca utenti">
+    <button class="btn btn-sm btn-outline-secondary" type="submit">Cerca</button>
+  </form>
+</div>
+
+<div class="table-responsive">
+  <table class="table table-sm table-hover align-middle">
+    <thead>
+      <tr><th>Utente</th><th>Ruolo</th><th>Stato</th><th>Deck</th><th>Azioni</th></tr>
+    </thead>
+    <tbody>
+      {% for user in users %}
+      <tr>
+        <td>
+          <div>{{ user.display_label }}</div>
+          <div class="small text-muted">{{ user.email }}</div>
+        </td>
+        <td><span class="badge {{ 'text-bg-primary' if user.is_admin else 'text-bg-secondary' }}">{{ user.role }}</span></td>
+        <td>
+          <span class="badge {{ 'text-bg-success' if user.is_active else 'text-bg-warning' }}">
+            {{ 'Attivo' if user.is_active else 'Sospeso' }}
+          </span>
+        </td>
+        <td>{{ counts[user.id] }}</td>
+        <td>
+          <div class="d-flex flex-wrap gap-1">
+            {% if user.id != current_user.id %}
+              {% if user.is_active %}
+                <form method="post" action="{{ url_for('admin.suspend', user_id=user.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-sm btn-outline-warning" type="submit">Sospendi</button>
+                </form>
+              {% else %}
+                <form method="post" action="{{ url_for('admin.activate', user_id=user.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-sm btn-outline-success" type="submit">Riattiva</button>
+                </form>
+              {% endif %}
+              <form method="post" action="{{ url_for('admin.change_role', user_id=user.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="role" value="{{ 'author' if user.is_admin else 'admin' }}">
+                <button class="btn btn-sm btn-outline-secondary" type="submit">
+                  {{ 'Retrocedi' if user.is_admin else 'Promuovi' }}
+                </button>
+              </form>
+              <a class="btn btn-sm btn-outline-danger" href="{{ url_for('admin.delete_user', user_id=user.id) }}">Elimina</a>
+            {% else %}
+              <span class="small text-muted">Il tuo account</span>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

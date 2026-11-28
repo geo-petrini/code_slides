@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Elimina utente · Code Slides{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <h1 class="h3 mb-3">Eliminare {{ user.display_label }}?</h1>
+    <div class="alert alert-warning">
+      L'account <strong>{{ user.email }}</strong> verrà rimosso definitivamente.
+      {% if deck_count %}
+        Anche i suoi <strong>{{ deck_count }} deck</strong>, le slide e gli allegati
+        saranno cancellati. Se vuoi conservarli, esportali prima.
+      {% endif %}
+    </div>
+    <div class="d-flex gap-2">
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-danger">Elimina definitivamente</button>
+      </form>
+      <a class="btn btn-outline-secondary" href="{{ url_for('admin.index') }}">Annulla</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
