@@ -217,7 +217,7 @@ REQUISITI.md
 - *Accettazione*: archivio ispezionabile; contenuti e ordine preservati; versioni non supportate o `format` sconosciuto rifiutati con errore chiaro.
 
 **M9, import e robustezza**
-- `POST /studio/decks/import` e CLI `flask import-deck`: nuovo deck dell'autore corrente in `draft`, slug e ID nuovi, posizioni preservate, limiti correnti applicati. Validazione di dimensioni, numero di file, percorsi sotto `assets/`, checksum; staging e transazione con rollback. Test di round-trip e di casi malevoli.
+- `POST /studio/import` (pagina dedicata, scelta con l'umano) e CLI `flask import-deck`: nuovo deck dell'autore corrente in `draft`, slug e ID nuovi, posizioni preservate, limiti correnti applicati. Validazione di dimensioni, numero di file, percorsi sotto `assets/`, checksum, MIME e byte iniziali; staging su disco e transazione con rollback. Test di round-trip e di casi malevoli.
 - *Accettazione*: export→import→export preserva i contenuti; nessun deck parziale in caso di errore; traversal, checksum errato e limiti superati rifiutati.
 
 ---
@@ -243,6 +243,7 @@ REQUISITI.md
 | CSS M7 (decisione umana) | Bootstrap **5.3.3** stabile via CDN jsDelivr; template riscritti con classi Bootstrap e CSS custom ridotto al minimo (splitter, variabili di larghezza/altezza, monospazio, colori dei temi e degli allegati). Niente Bootstrap 6 alpha e nessun file vendor locale. |
 | Layout verticale e scroll (decisione umana) | Su desktop il `body.editor-page` è un flex column alto `100vh`: main, riga e pannelli riempiono sempre lo spazio anche con poco contenuto. Ogni colonna ha la propria scrollbar (lista slide, CodeMirror, commento/anteprima/allegati); nessuno scroll di pagina. Sotto 1000px i pannelli si impilano, si applica `overflow: visible` e torna un'unica scrollbar di pagina. Il codice può crescere senza spingere via `details-row`. |
 | Tema UI (decisione umana) | Selettore nella navbar con Bootstrap chiaro e Bootswatch **5.3.3** Slate (predefinito), Solar e Darkly, tutti da CDN jsDelivr con SRI. La scelta è salvata in `localStorage` (`code-slides-ui-theme`) ed è indipendente da `Deck.theme`, che resta il tema del codice e dell'anteprima. Slide e allegati usano lo stesso stile a card con bottoni Bootstrap. |
+| Flusso import M9 (decisione umana) | Pagina dedicata `/studio/import` con pulsante in `studio/`: upload ZIP, validazione lato server, anteprima e conferma esplicita. Niente AJAX come base del flusso. L'anteprima viene mantenuta in una cartella temporanea sul server (token opaco in sessione), non nei cookie, così archivi grandi non gonfiano la sessione. |
 | Temi M3 | Solo `github-dark` e `github-light`, salvati su `Deck.theme` e applicati anche a CodeMirror. |
 | Commento | `marked` + `DOMPurify` da esm.sh; HTML sanitizzato senza attributi né link. |
 | Anteprima | `@shikijs/magic-move` serve i soli sotto moduli `/core` e `/renderer`; highlighter singleton con grammatiche lazy. |

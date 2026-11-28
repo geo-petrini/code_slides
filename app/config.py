@@ -48,6 +48,9 @@ class Config:
     )
     MAX_ATTACHMENTS_PER_SLIDE = _count_from_env("MAX_ATTACHMENTS_PER_SLIDE", 10)
 
+    # Import M9: tetto all'archivio decompresso e cartella di staging.
+    MAX_IMPORT_BYTES = _size_from_env("MAX_IMPORT_BYTES", 100 * 1024 * 1024)
+
 
 class TestingConfig(Config):
     TESTING = True

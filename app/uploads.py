@@ -128,6 +128,40 @@ def validate_upload(storage):
     return extension, mime, size, original_name[:255]
 
 
+def validate_asset_bytes(original_name, mime, content):
+    """Applica le stesse regole d'upload ai file già presenti in uno ZIP importato."""
+    original_name = Path(original_name.replace("\\", "/")).name
+    extension = Path(original_name).suffix.lower()
+    if extension in IMAGE_TYPES:
+        expected = IMAGE_TYPES[extension]
+        limit = current_app.config["MAX_IMAGE_BYTES"]
+    elif extension in AUDIO_TYPES:
+        expected = AUDIO_TYPES[extension]
+        limit = current_app.config["MAX_AUDIO_BYTES"]
+    else:
+        if extension in BLOCKED_EXTENSIONS:
+            raise ValueError("Tipo di file non consentito.")
+        expected = mimetypes.guess_type(original_name)[0] or "application/octet-stream"
+        if expected in BLOCKED_MIMES:
+            raise ValueError("Tipo di file non consentito.")
+        limit = current_app.config["MAX_ATTACHMENT_BYTES"]
+
+    if mime != expected:
+        raise ValueError("Il tipo del file non corrisponde all'estensione.")
+    if not content:
+        raise ValueError("Il file è vuoto.")
+    if len(content) > limit:
+        raise ValueError(
+            f"File troppo grande: il limite è {limit // (1024 * 1024)} MB."
+        )
+    if expected in IMAGE_TYPES.values() or expected in AUDIO_TYPES.values():
+        if not _magic_ok(expected, content[:12]):
+            raise ValueError(
+                "Il contenuto del file non corrisponde al formato dichiarato."
+            )
+    return original_name[:255]
+
+
 def save_upload(storage):
     """Valida e scrive il file su disco; restituisce i metadati per il database."""
     extension, mime, size, original_name = validate_upload(storage)

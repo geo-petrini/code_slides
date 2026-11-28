@@ -129,6 +129,30 @@ Endpoint e CLI sono riservati all'autore del deck (la CLI lavora sul DB attivo).
 `validate_manifest()` rifiuta con errore esplicito formati sconosciuti e
 versioni non supportate.
 
+### Import (M9)
+
+Dal pulsante "Importa ZIP" in `studio/` si apre `/studio/import`: dopo il caricamento
+l'app valida l'archivio e mostra un'anteprima con titolo, tema, slide e numero di
+allegati. Solo con "Conferma import" viene creato un **nuovo deck in bozza**,
+con slug e ID nuovi e posizioni preservate. L'anteprima è salvata in una cartella
+di staging temporanea sul server, non nel cookie di sessione; file vuoti o scaduti
+vengono scartati. Attenzione: un nuovo deck con lo stesso titolo riceve uno slug
+differente.
+
+Equivalente da CLI (l'owner può essere scelto con `--owner`, altrimenti usa
+`AUTHOR_EMAIL`):
+
+```bash
+flask import-deck backup.codeslides.zip --owner autore@example.com
+```
+
+Prima della creazione vengono verificati estensione, dimensione dell'archivio e
+dei file decompressi, numero di allegati, percorsi sotto `assets/` (nessun
+traversal), checksum, MIME e byte iniziali, applicando i limiti correnti di
+upload. La creazione è transazionale: in caso di errore non resta alcun deck
+parziale e i file già scritti vengono rimossi. Round-trip export → import →
+export preserva i contenuti.
+
 ### Test
 
 ```bash
@@ -145,10 +169,10 @@ app/
   config.py        # Config / TestingConfig, load_dotenv()
   extensions.py    # db, migrate, login_manager, csrf
   models.py        # User, Deck, Slide, Asset
-  deck_format.py   # manifest versionato, validazione, export ZIP
-  cli.py           # flask create-author, export-deck, cleanup-assets
+  deck_format.py   # manifest versionato, validazione, export/import ZIP
+  cli.py           # flask create-author, export-deck, import-deck, cleanup-assets
   auth/            # login/logout
-  studio/          # area autore: CRUD, autosave, allegati, riordino, duplica
+  studio/          # area autore: CRUD, autosave, allegati, riordino, import
   play/            # gallery, player e asset pubblici
   uploads.py       # validazione, salvataggio e cleanup degli allegati
   templates/

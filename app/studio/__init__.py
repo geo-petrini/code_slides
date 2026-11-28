@@ -5,8 +5,12 @@ sono implementati qui in M2. Ogni risorsa è protetta dal controllo di
 ownership: un deck o una slide altrui restituisce sempre 404.
 """
 
+import hashlib
+import json
 import re
-import unicodedata
+import shutil
+import uuid
+from pathlib import Path
 
 from flask import (
     Blueprint,
@@ -19,12 +23,25 @@ from flask import (
     render_template,
     request,
     send_from_directory,
+    session,
     url_for,
 )
 from flask_login import current_user, login_required
 from werkzeug.utils import secure_filename
 
-from ..deck_format import EXPORT_SUFFIX, FormatError, export_zip
+from ..deck_format import (
+    DECK_THEMES as THEMES,
+    LANGUAGE_RE as _LANGUAGE_RE,
+    MAX_CODE_CHARS as _MAX_CODE_CHARS,
+    EXPORT_SUFFIX,
+    FormatError,
+    clean_text as _clean_text,
+    export_zip,
+    import_deck_files,
+    read_archive,
+    unique_slug as _unique_slug,
+    validate_manifest as _validate_manifest,
+)
 from ..extensions import db
 from ..models import Asset, Deck, Slide
 from ..uploads import (
@@ -35,14 +52,12 @@ from ..uploads import (
     remove_file,
     safe_name,
     save_upload,
+    upload_dir,
 )
 
 studio_bp = Blueprint("studio", __name__, url_prefix="/studio")
 
-_LANGUAGE_RE = re.compile(r"^[A-Za-z0-9_+.#-]{1,64}$")
 _JSON_FIELDS = ("title", "code", "language", "comment")
-_MAX_CODE_CHARS = 200_000
-THEMES = ("github-dark", "github-light")
 DECK_STATUSES = ("draft", "published")
 
 
@@ -89,40 +104,6 @@ def _bad_request(message):
         return jsonify(ok=False, error=message), 400
     flash(message, "error")
     return redirect(request.referrer or url_for("studio.index"))
-
-
-def _slugify(value):
-    """Slug ASCII semplice: Werkzeug 3 non espone più slugify."""
-    normalized = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode()
-    slug = re.sub(r"[^a-zA-Z0-9]+", "-", normalized.lower()).strip("-")
-    return slug or "deck"
-
-
-def _unique_slug(title):
-    base = _slugify(title)[:200] or "deck"
-    candidate = base
-    counter = 2
-    while Deck.query.filter_by(slug=candidate).first() is not None:
-        suffix = f"-{counter}"
-        candidate = f"{base[: 255 - len(suffix)]}{suffix}"
-        counter += 1
-    return candidate
-
-
-def _clean_text(value, field):
-    if value is None:
-        return ""
-    if not isinstance(value, str):
-        raise ValueError(f"{field} deve essere una stringa")
-    value = value.strip() if field in ("title", "language", "theme") else value
-    if field == "title" and len(value) > 255:
-        raise ValueError("Il titolo è troppo lungo")
-    if field == "language":
-        if not value or not _LANGUAGE_RE.fullmatch(value):
-            raise ValueError("Linguaggio non valido")
-    if field == "code" and len(value) > _MAX_CODE_CHARS:
-        raise ValueError("Il codice è troppo lungo")
-    return value
 
 
 def _apply_slide_fields(slide, data):
@@ -219,6 +200,135 @@ def export_deck(deck_id):
     )
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
+
+
+def _import_summary(manifest):
+    """Riepilogo sicuro da mostrare nella pagina di anteprima."""
+    return {
+        "title": manifest["deck"]["title"],
+        "description": manifest["deck"]["description"],
+        "theme": manifest["deck"]["theme"],
+        "slides": [
+            {
+                "position": slide["position"],
+                "title": slide["title"],
+                "language": slide["language"],
+                "assets": [asset["original_name"] for asset in slide["assets"]],
+            }
+            for slide in manifest["slides"]
+        ],
+    }
+
+
+def _read_import_file():
+    """Legge il file caricato, verificando estensione e dimensione."""
+    storage = request.files.get("archive")
+    if storage is None or not storage.filename:
+        raise FormatError("Seleziona un archivio .codeslides.zip.")
+    name = Path(storage.filename.replace("\\", "/")).name
+    if not name.lower().endswith(EXPORT_SUFFIX):
+        raise FormatError("Il file deve avere l'estensione .codeslides.zip.")
+    storage.stream.seek(0, 2)
+    size = storage.stream.tell()
+    storage.stream.seek(0)
+    if size > current_app.config["MAX_IMPORT_BYTES"]:
+        raise FormatError("L'archivio supera la dimensione massima consentita.")
+    return storage.read()
+
+
+def _staging_root():
+    """Cartella temporanea fuori dal percorso pubblico degli allegati."""
+    return upload_dir() / ".import-staging"
+
+
+def _discard_staged():
+    session.pop("import_owner", None)
+    token = session.pop("import_token", None)
+    if isinstance(token, str) and re.fullmatch(r"[0-9a-f]{32}", token):
+        shutil.rmtree(_staging_root() / token, ignore_errors=True)
+
+
+def _stage_import(manifest, files):
+    _discard_staged()
+    token = uuid.uuid4().hex
+    folder = _staging_root() / token
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "manifest.json").write_text(
+        json.dumps(manifest, ensure_ascii=False), encoding="utf-8"
+    )
+    for path, content in files.items():
+        (folder / Path(path).name).write_bytes(content)
+    session["import_token"] = token
+    session["import_owner"] = current_user.id
+
+
+def _load_staged():
+    """Rilegge e riverifica l'anteprima salvata sul server."""
+    token = session.get("import_token")
+    if session.get("import_owner") != current_user.id:
+        return None, None
+    if not isinstance(token, str) or not re.fullmatch(r"[0-9a-f]{32}", token):
+        return None, None
+    folder = _staging_root() / token
+    try:
+        manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+        _validate_manifest(manifest)
+        expected = {
+            asset["path"]: asset
+            for slide in manifest["slides"]
+            for asset in slide["assets"]
+        }
+        files = {}
+        for path, asset in expected.items():
+            content = (folder / Path(path).name).read_bytes()
+            if len(content) != asset["size_bytes"]:
+                return None, None
+            if hashlib.sha256(content).hexdigest() != asset["sha256"].lower():
+                return None, None
+            files[path] = content
+    except (OSError, ValueError, KeyError):
+        return None, None
+    return manifest, files
+
+
+@studio_bp.route("/import", methods=["GET", "POST"])
+@login_required
+def import_deck():
+    """Validazione e anteprima dell'archivio, poi creazione del nuovo deck."""
+    if request.method == "GET":
+        _discard_staged()
+        return render_template("studio/import.html", summary=None, error=None)
+
+    if request.form.get("confirm") == "1":
+        manifest, files = _load_staged()
+        if manifest is None:
+            _discard_staged()
+            return render_template(
+                "studio/import.html", summary=None,
+                error="Anteprima scaduta: ricarica il file e riprova.",
+            ), 400
+    else:
+        try:
+            manifest, files = read_archive(_read_import_file())
+        except FormatError as error:
+            _discard_staged()
+            return render_template(
+                "studio/import.html", summary=None, error=str(error)
+            ), 400
+        _stage_import(manifest, files)
+
+    summary = _import_summary(manifest)
+    if request.form.get("confirm") != "1":
+        return render_template("studio/import.html", summary=summary, error=None)
+
+    try:
+        deck = import_deck_files(manifest, files, current_user.id)
+    except FormatError as error:
+        _discard_staged()
+        return render_template("studio/import.html", summary=None, error=str(error)), 400
+    _discard_staged()
+    flash("Deck importato come bozza.", "success")
+    return redirect(url_for("studio.deck_detail", deck_id=deck.id))
 
 
 @studio_bp.route("/decks/<int:deck_id>", methods=["PATCH"])

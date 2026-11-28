@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Importa deck · Code Slides{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Importa un deck</h1>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('studio.index') }}">Torna ai deck</a>
+</div>
+
+<p class="text-body-secondary">
+  Carica un archivio <code>.codeslides.zip</code> esportato da Code Slides.
+  Il contenuto viene validato prima della creazione: il deck importato sarà sempre una bozza.
+</p>
+
+{% if error %}
+  <div class="alert alert-danger" role="alert">{{ error }}</div>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" action="{{ url_for('studio.import_deck') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="card mb-4">
+    <div class="card-body">
+      <label class="form-label" for="archive">Archivio da importare</label>
+      <input class="form-control" type="file" id="archive" name="archive" accept=".zip" {% if not summary %}required{% endif %}>
+      <div class="form-text">Verranno verificati manifest, percorsi, dimensioni e checksum degli allegati.</div>
+    </div>
+  </div>
+
+  {% if summary %}
+    <div class="card mb-4">
+      <div class="card-header fw-semibold">Anteprima dell'import</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-3">Titolo</dt><dd class="col-sm-9">{{ summary.title }}</dd>
+          <dt class="col-sm-3">Descrizione</dt><dd class="col-sm-9">{{ summary.description or '—' }}</dd>
+          <dt class="col-sm-3">Tema codice</dt><dd class="col-sm-9">{{ summary.theme }}</dd>
+          <dt class="col-sm-3">Slide</dt><dd class="col-sm-9">{{ summary.slides|length }}</dd>
+        </dl>
+        <ul class="list-group list-group-flush mt-3">
+          {% for slide in summary.slides %}
+            <li class="list-group-item d-flex justify-content-between gap-2">
+              <span>{{ slide.position }}. {{ slide.title or 'Senza titolo' }} <small class="text-body-secondary">({{ slide.language }})</small></span>
+              <span class="text-body-secondary small">{{ slide.assets|length }} allegati</span>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    <input type="hidden" name="confirm" value="1">
+    <button class="btn btn-primary" type="submit">Conferma import</button>
+  {% else %}
+    <button class="btn btn-primary" type="submit">Validata e mostra anteprima</button>
+  {% endif %}
+</form>
+{% endblock %}
