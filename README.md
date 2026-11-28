@@ -80,8 +80,12 @@ transizione, in loop se l'opzione è attiva (default). Il delta tra le due slide
 è calcolato con il diff dei token: quelli aggiunti entrano in verde e quelli
 rimossi escono in rosso. L'animazione è sempre attiva, anche con
 `prefers-reduced-motion` (decisione esplicita). I commenti renderizzati stanno
-sotto il codice animato. I pannelli slide/editor/anteprima e la zona commento si
-ridimensionano trascinando i separatori (o con le frecce da tastiera).
+sotto il codice animato. La UI usa Bootstrap 5.3.3 da CDN jsDelivr (con integrità
+verificata) e solo pochissimo CSS custom. Nell'editor il commento sta sotto il
+codice, gli allegati stanno alla destra del commento; quattro separatori
+(slide, commento, allegati, anteprima) si trascinano o si azionano con le frecce.
+Sotto 1000px di viewport gli allegati passano sotto il commento e i separatori
+orizzontali spariscono.
 
 Gli allegati sono serviti da `/studio/assets/<id>` solo all'autore proprietario:
 ogni upload aggiunge un allegato (fino a `MAX_ATTACHMENTS_PER_SLIDE`) a una lista

@@ -841,37 +841,47 @@ function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
-// I tre pannelli e l'altezza del commento si ridimensionano con trascinamento;
-// i separatori sono anche utilizzabili da tastiera con le frecce.
+// Quattro separatori: slide e anteprima (larghezza), commento (altezza) e
+// allegati (larghezza). Tutti si trascinano e rispondono anche alle frecce.
 function setupSplitters() {
-  const thumbnails = document.querySelector(".thumbnails");
-  const previewPane = document.querySelector(".preview-pane");
+  const panels = {
+    thumb: document.querySelector(".thumbnails"),
+    preview: document.querySelector(".preview-pane"),
+    assets: document.querySelector(".slide-attachments"),
+    comment: commentsPane,
+  };
+  const config = {
+    thumb: { property: "--thumb-width", axis: "width", min: 160, max: 420, sign: 1, key: "ArrowRight", back: "ArrowLeft" },
+    preview: { property: "--preview-width", axis: "width", min: 240, max: 560, sign: -1, key: "ArrowLeft", back: "ArrowRight" },
+    assets: { property: "--assets-width", axis: "width", min: 180, max: 420, sign: -1, key: "ArrowLeft", back: "ArrowRight" },
+    comment: { property: "--comment-height", axis: "height", min: 96, max: null, sign: -1, key: "ArrowUp", back: "ArrowDown" },
+  };
+  const maximum = (kind) =>
+    config[kind].max ?? Math.max(120, editorEl.clientHeight * 0.6);
+  const currentSize = (kind) =>
+    panels[kind].getBoundingClientRect()[config[kind].axis];
+  const applySize = (kind, size) => {
+    const { property, min } = config[kind];
+    editorEl.style.setProperty(property, `${clamp(size, min, maximum(kind))}px`);
+  };
+
   for (const splitter of document.querySelectorAll(".splitter")) {
     const kind = splitter.dataset.resize;
-    const panel = kind === "thumb" ? thumbnails : kind === "preview" ? previewPane : null;
+    const settings = config[kind];
+    if (!settings) continue;
 
     splitter.addEventListener("pointerdown", (event) => {
       event.preventDefault();
+      splitter.focus();
       splitter.setPointerCapture(event.pointerId);
-      const startX = event.clientX;
-      const startY = event.clientY;
-      const startPanel = panel?.getBoundingClientRect().width || 0;
-      const startComment = commentsPane.getBoundingClientRect().height;
+      const startPosition = settings.axis === "height" ? event.clientY : event.clientX;
+      const startSize = currentSize(kind);
       splitter.classList.add("is-dragging");
       document.body.classList.add("is-resizing");
 
       const onMove = (moveEvent) => {
-        if (kind === "thumb") {
-          const width = clamp(startPanel + moveEvent.clientX - startX, 160, 420);
-          editorEl.style.setProperty("--thumb-width", `${width}px`);
-        } else if (kind === "preview") {
-          const width = clamp(startPanel - (moveEvent.clientX - startX), 240, 560);
-          editorEl.style.setProperty("--preview-width", `${width}px`);
-        } else {
-          const max = Math.max(120, editorEl.clientHeight * 0.6);
-          const height = clamp(startComment + startY - moveEvent.clientY, 96, max);
-          editorEl.style.setProperty("--comment-height", `${height}px`);
-        }
+        const position = settings.axis === "height" ? moveEvent.clientY : moveEvent.clientX;
+        applySize(kind, startSize + (position - startPosition) * settings.sign);
       };
       const onEnd = () => {
         splitter.classList.remove("is-dragging");
@@ -887,27 +897,11 @@ function setupSplitters() {
 
     splitter.addEventListener("keydown", (event) => {
       const step = event.shiftKey ? 48 : 16;
-      let delta = 0;
-      if (kind === "thumb") {
-        delta = event.key === "ArrowRight" ? step : event.key === "ArrowLeft" ? -step : 0;
-      } else if (kind === "preview") {
-        delta = event.key === "ArrowLeft" ? step : event.key === "ArrowRight" ? -step : 0;
-      } else {
-        delta = event.key === "ArrowUp" ? step : event.key === "ArrowDown" ? -step : 0;
-      }
+      const delta = event.key === settings.key ? step
+        : event.key === settings.back ? -step : 0;
       if (!delta) return;
       event.preventDefault();
-      const base = panel
-        ? panel.getBoundingClientRect().width
-        : commentsPane.getBoundingClientRect().height;
-      const min = kind === "thumb" ? 160 : kind === "preview" ? 240 : 96;
-      const max = kind === "comment"
-        ? Math.max(120, editorEl.clientHeight * 0.6)
-        : kind === "thumb" ? 420 : 560;
-      const property = kind === "thumb"
-        ? "--thumb-width"
-        : kind === "preview" ? "--preview-width" : "--comment-height";
-      editorEl.style.setProperty(property, `${clamp(base + delta, min, max)}px`);
+      applySize(kind, currentSize(kind) + delta);
     });
   }
 }

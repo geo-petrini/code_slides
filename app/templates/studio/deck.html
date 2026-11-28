@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ deck.title }} · Studio{% endblock %}
 {% block body_class %}editor-page{% endblock %}
-{% block main_class %}editor-main{% endblock %}
+{% block main_class %}container-fluid p-0 d-flex flex-column flex-grow-1 min-h-0{% endblock %}
 
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='editor.css') }}">
@@ -10,106 +10,117 @@
 {% endblock %}
 
 {% block nav_extra %}
-<div class="nav-deck">
-  <label for="deck-title-field">Titolo deck</label>
-  <input id="deck-title-field" value="{{ deck.title }}" maxlength="255">
-  <label for="deck-description-field">Descrizione</label>
-  <input id="deck-description-field" value="{{ deck.description }}">
-  <span id="deck-save-status" class="save-status" role="status" aria-live="polite">Salvato</span>
-  <form method="post" action="{{ url_for('studio.set_deck_status', deck_id=deck.id) }}" class="inline">
+<div class="nav-deck d-flex flex-wrap align-items-center gap-2">
+  <label class="form-label small mb-0" for="deck-title-field">Titolo deck</label>
+  <input id="deck-title-field" class="form-control form-control-sm" style="width: 10rem" value="{{ deck.title }}" maxlength="255">
+  <label class="form-label small mb-0" for="deck-description-field">Descrizione</label>
+  <input id="deck-description-field" class="form-control form-control-sm" style="width: 14rem" value="{{ deck.description }}">
+  <span id="deck-save-status" class="save-status small text-primary" role="status" aria-live="polite">Salvato</span>
+  <form method="post" action="{{ url_for('studio.set_deck_status', deck_id=deck.id) }}" class="d-inline">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="status" value="{{ 'draft' if deck.status == 'published' else 'published' }}">
-    <button type="submit">{{ 'Rendi bozza' if deck.status == 'published' else 'Pubblica' }}</button>
+    <button type="submit" class="btn btn-sm btn-outline-primary">{{ 'Rendi bozza' if deck.status == 'published' else 'Pubblica' }}</button>
   </form>
   {% if deck.status == 'published' %}
-    <a href="{{ url_for('play.play_deck', slug=deck.slug) }}">Vedi pubblico</a>
+    <a class="btn btn-sm btn-outline-success" href="{{ url_for('play.play_deck', slug=deck.slug) }}">Vedi pubblico</a>
   {% endif %}
 </div>
 {% endblock %}
 
 {% block content %}
-<div class="editor"
+<div class="editor d-flex flex-column flex-grow-1 min-h-0"
      data-deck-id="{{ deck.id }}"
      data-theme="{{ deck.theme }}"
      data-max-assets="{{ max_assets }}"
      data-csrf-token="{{ csrf_token() }}">
-  <aside class="thumbnails" aria-label="Miniature delle slide">
-    <div class="pane-header">
-      <h2>Slide</h2>
-      <button type="button" id="add-slide" title="Aggiungi una slide">+ Nuova</button>
-    </div>
-    <ol id="slide-list" class="slide-list" aria-label="Ordine delle slide">
-      {% for slide in deck.slides %}
-        <li class="slide-item" data-slide-id="{{ slide.id }}" data-position="{{ slide.position }}">
-          <span class="slide-handle" aria-hidden="true">⋮⋮</span>
-          <button type="button" class="slide-select" data-slide-id="{{ slide.id }}">
-            <span class="slide-number">{{ slide.position }}</span>
-            <span class="slide-name">{{ slide.title or 'Senza titolo' }}</span>
-          </button>
-          <button type="button" class="slide-duplicate" data-slide-id="{{ slide.id }}" title="Duplica slide" aria-label="Duplica slide">⧉</button>
-          <button type="button" class="slide-delete" data-slide-id="{{ slide.id }}" title="Elimina slide" aria-label="Elimina slide">✕</button>
-        </li>
-      {% endfor %}
-    </ol>
-    <p class="muted hint" id="empty-slides" {% if deck.slides %}hidden{% endif %}>Nessuna slide. Aggiungine una per iniziare.</p>
-  </aside>
+  <div class="editor-row d-flex flex-grow-1 min-h-0 gap-2 p-2">
 
-  <div class="splitter splitter-x" data-resize="thumb" role="separator"
-       aria-orientation="vertical" aria-label="Ridimensiona pannello slide"
-       tabindex="0" title="Trascina per ridimensionare"></div>
-
-  <section class="editor-pane" aria-label="Editor della slide">
-    <div class="editor-toolbar">
-      <label for="slide-title-field">Titolo slide</label>
-      <input id="slide-title-field" maxlength="255">
-      <label for="slide-language-field">Linguaggio</label>
-      <select id="slide-language-field"></select>
-      <div class="save-group">
-        <button type="button" class="save-info" title="Il codice viene salvato automaticamente. Codice e linguaggio sono salvati come testo semplice." aria-label="Informazioni sul salvataggio">ⓘ</button>
+    <aside class="thumbnails d-flex flex-column border rounded overflow-hidden" aria-label="Miniature delle slide">
+      <div class="pane-header d-flex justify-content-between align-items-center gap-2 border-bottom p-2">
+        <h2 class="h6 mb-0">Slide</h2>
+        <button type="button" id="add-slide" class="btn btn-sm btn-outline-primary" title="Aggiungi una slide">+ Nuova</button>
       </div>
-    </div>
-    <div id="code-editor" class="code-editor" aria-label="Codice della slide"></div>
-    <div class="splitter splitter-y" data-resize="comment" role="separator"
-         aria-orientation="horizontal" aria-label="Ridimensiona commento"
+      <ol id="slide-list" class="slide-list list-unstyled flex-grow-1 min-h-0 overflow-auto mb-0 p-2" aria-label="Ordine delle slide">
+        {% for slide in deck.slides %}
+          <li class="slide-item d-flex align-items-center gap-1 mb-1 p-1 rounded border border-transparent" data-slide-id="{{ slide.id }}" data-position="{{ slide.position }}">
+            <span class="slide-handle text-secondary" aria-hidden="true">⋮⋮</span>
+            <button type="button" class="slide-select btn btn-sm btn-link text-start flex-grow-1 min-w-0 p-1" data-slide-id="{{ slide.id }}">
+              <span class="slide-number text-muted">{{ slide.position }}</span>
+              <span class="slide-name text-truncate">{{ slide.title or 'Senza titolo' }}</span>
+            </button>
+            <button type="button" class="slide-duplicate btn btn-sm btn-link" data-slide-id="{{ slide.id }}" title="Duplica slide" aria-label="Duplica slide">⧉</button>
+            <button type="button" class="slide-delete btn btn-sm btn-link text-danger" data-slide-id="{{ slide.id }}" title="Elimina slide" aria-label="Elimina slide">✕</button>
+          </li>
+        {% endfor %}
+      </ol>
+      <p class="text-muted small px-2 mb-2" id="empty-slides" {% if deck.slides %}hidden{% endif %}>Nessuna slide. Aggiungine una per iniziare.</p>
+    </aside>
+
+    <div class="splitter splitter-x" data-resize="thumb" role="separator"
+         aria-orientation="vertical" aria-label="Ridimensiona pannello slide"
          tabindex="0" title="Trascina per ridimensionare"></div>
-    <div class="slide-comments">
-      <label for="slide-comment-field">Commento</label>
-      <textarea id="slide-comment-field" rows="7" placeholder="Markdown: **grassetto**, *corsivo*, `codice`, elenchi"></textarea>
-    </div>
-    <div class="slide-attachments">
-      <div class="attachments-header">
-        <label for="asset-upload-field">Allegati <span id="asset-count" class="muted">0 / {{ max_assets }}</span></label>
-        <input type="file" id="asset-upload-field" multiple aria-describedby="asset-count">
+
+    <section class="editor-pane d-flex flex-column flex-grow-1 min-w-0 border rounded overflow-hidden" aria-label="Editor della slide">
+      <div class="editor-toolbar d-flex flex-wrap align-items-center gap-2 border-bottom p-2">
+        <label class="form-label small mb-0" for="slide-title-field">Titolo slide</label>
+        <input id="slide-title-field" class="form-control form-control-sm" style="width: 11rem" maxlength="255">
+        <label class="form-label small mb-0" for="slide-language-field">Linguaggio</label>
+        <select id="slide-language-field" class="form-select form-select-sm" style="width: 9rem"></select>
+        <div class="d-flex align-items-center gap-1">
+          <button type="button" class="save-info btn btn-sm btn-link" title="Il codice viene salvato automaticamente. Codice e linguaggio sono salvati come testo semplice." aria-label="Informazioni sul salvataggio">ⓘ</button>
+        </div>
       </div>
-      <ol id="asset-list" class="asset-list" aria-label="Ordine degli allegati"></ol>
-      <p class="muted hint" id="empty-assets">Nessun allegato.</p>
-    </div>
-  </section>
+      <div id="code-editor" class="code-editor flex-grow-1 min-h-0 overflow-auto" aria-label="Codice della slide"></div>
+      <div class="splitter splitter-y" data-resize="comment" role="separator"
+           aria-orientation="horizontal" aria-label="Ridimensiona commento"
+           tabindex="0" title="Trascina per ridimensionare"></div>
 
-  <div class="splitter splitter-x" data-resize="preview" role="separator"
-       aria-orientation="vertical" aria-label="Ridimensiona anteprima"
-       tabindex="0" title="Trascina per ridimensionare"></div>
+      <div class="details-row d-flex min-h-0 border-top">
+        <div class="slide-comments d-flex flex-column flex-grow-1 min-w-0 min-h-0 p-2">
+          <label class="form-label small mb-1" for="slide-comment-field">Commento</label>
+          <textarea id="slide-comment-field" class="form-control form-control-sm flex-grow-1 min-h-0" rows="7" placeholder="Markdown: **grassetto**, *corsivo*, `codice`, elenchi"></textarea>
+        </div>
 
-  <aside class="preview-pane" aria-label="Anteprima animata">
-    <div class="pane-header">
-      <h2>Anteprima</h2>
-      <label class="loop-toggle"><input type="checkbox" id="preview-loop" checked> Loop</label>
-    </div>
-    <div id="preview-code" class="preview-code shiki-magic-move-container" aria-label="Codice animato"></div>
-    <div id="comment-preview" class="comment-preview" aria-label="Anteprima del commento"></div>
-    <div id="preview-assets" class="preview-assets" aria-label="Allegati della slide"></div>
-    <div class="theme-control">
-      <label for="deck-theme-field">Tema</label>
-      <select id="deck-theme-field">
-        <option value="github-dark">Scuro</option>
-        <option value="github-light">Chiaro</option>
-      </select>
-    </div>
-  </aside>
+        <div class="splitter splitter-x" data-resize="assets" role="separator"
+             aria-orientation="vertical" aria-label="Ridimensiona allegati"
+             tabindex="0" title="Trascina per ridimensionare"></div>
+
+        <div class="slide-attachments d-flex flex-column min-w-0 min-h-0 p-2">
+          <div class="attachments-header d-flex flex-column gap-1 mb-2">
+            <label class="form-label small mb-0" for="asset-upload-field">Allegati <span id="asset-count" class="text-muted">0 / {{ max_assets }}</span></label>
+            <input type="file" id="asset-upload-field" multiple class="form-control form-control-sm" aria-describedby="asset-count">
+          </div>
+          <ol id="asset-list" class="asset-list list-unstyled d-flex flex-column gap-1 flex-grow-1 min-h-0 overflow-auto mb-0" aria-label="Ordine degli allegati"></ol>
+          <p class="text-muted small mb-0" id="empty-assets">Nessun allegato.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="splitter splitter-x" data-resize="preview" role="separator"
+         aria-orientation="vertical" aria-label="Ridimensiona anteprima"
+         tabindex="0" title="Trascina per ridimensionare"></div>
+
+    <aside class="preview-pane d-flex flex-column border rounded overflow-hidden" aria-label="Anteprima animata">
+      <div class="pane-header d-flex justify-content-between align-items-center gap-2 border-bottom p-2">
+        <h2 class="h6 mb-0">Anteprima</h2>
+        <label class="form-check-label small mb-0"><input type="checkbox" id="preview-loop" class="form-check-input" checked> Loop</label>
+      </div>
+      <div id="preview-code" class="preview-code shiki-magic-move-container" aria-label="Codice animato"></div>
+      <div id="comment-preview" class="comment-preview small p-2 border-top overflow-auto" aria-label="Anteprima del commento"></div>
+      <div id="preview-assets" class="preview-assets overflow-auto" aria-label="Allegati della slide"></div>
+      <div class="theme-control d-flex align-items-center gap-2 border-top p-2">
+        <label class="form-label small mb-0" for="deck-theme-field">Tema</label>
+        <select id="deck-theme-field" class="form-select form-select-sm">
+          <option value="github-dark">Scuro</option>
+          <option value="github-light">Chiaro</option>
+        </select>
+      </div>
+    </aside>
+  </div>
 </div>
 
 <dialog id="image-modal" class="image-modal" aria-label="Immagine ingrandita">
-  <button type="button" id="image-modal-close" class="image-modal-close" aria-label="Chiudi immagine">✕</button>
+  <button type="button" id="image-modal-close" class="image-modal-close btn btn-sm btn-light" aria-label="Chiudi immagine">✕</button>
   <img id="image-modal-img" alt="Immagine della slide ingrandita">
 </dialog>
 

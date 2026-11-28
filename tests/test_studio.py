@@ -78,23 +78,43 @@ def test_editor_m3_con_tema_anteprima_e_allegati(client, deck_of_a):
     assert b'id="asset-upload-field" multiple' in page.data
     assert b'id="save-status"' not in page.data
     assert page.data.index(b'id="preview-code"') < page.data.index(b'id="comment-preview"')
-    assert page.data.count(b'class="splitter splitter-x"') == 2
+    assert page.data.count(b'class="splitter splitter-x"') == 3
     assert b'class="splitter splitter-y"' in page.data
-    assert b'data-resize="thumb"' in page.data
-    assert b'data-resize="comment"' in page.data
-    assert b'data-resize="preview"' in page.data
+    for kind in ("thumb", "comment", "assets", "preview"):
+        assert f'data-resize="{kind}"'.encode() in page.data
     assert b'<option value="github-light">' in page.data
     assert b'<option value="github-dark">' in page.data
 
 
-def test_editor_usa_tutta_l_altezza():
-    css = (
-        Path(__file__).resolve().parents[1] / "app" / "static" / "editor.css"
+def test_editor_usa_tutta_l_altezza_con_bootstrap():
+    root = Path(__file__).resolve().parents[1]
+    css = (root / "app" / "static" / "editor.css").read_text(encoding="utf-8")
+    base = (root / "app" / "templates" / "base.html").read_text(encoding="utf-8")
+    template = (root / "app" / "templates" / "studio" / "deck.html").read_text(
+        encoding="utf-8"
+    )
+
+    assert "bootstrap@5.3.3" in base
+    assert "{% block body_class %}editor-page{% endblock %}" in template
+    assert "{% block main_class %}container-fluid p-0 d-flex flex-column" in template
+    assert 'class="editor d-flex flex-column flex-grow-1 min-h-0"' in template
+    assert ".editor-page { height: 100vh; overflow: hidden; }" in css
+    assert ".editor-row, .details-row { flex-direction: row; }" in css
+    assert "flex-row" not in template
+    assert "@media (max-width: 999.98px)" in css
+    assert "--comment-height: 8rem;" in css
+    assert "calc(100vh - 11rem)" not in css
+
+
+def test_splitter_allegati_ridimensiona_larghezza():
+    js = (
+        Path(__file__).resolve().parents[1] / "app" / "static" / "editor.js"
     ).read_text(encoding="utf-8")
 
-    assert ".editor-page main { padding: 0;" in css
-    assert ".editor-page { box-sizing: border-box;" in css
-    assert "calc(100vh - 11rem)" not in css
+    assert 'assets: document.querySelector(".slide-attachments")' in js
+    assert 'assets: { property: "--assets-width"' in js
+    assert 'splitter: { property: "--comment-height"' not in js
+    assert "for (const splitter of document.querySelectorAll(\".splitter\"))" in js
 
 
 def test_replay_anteprima_solo_se_loop_attivo():

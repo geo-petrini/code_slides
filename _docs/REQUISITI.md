@@ -80,7 +80,7 @@ Migrazioni con Flask-Migrate (Alembic). Alla cancellazione di slide/deck i file 
 - **Immagini**: upload, anteprima, zoom, riordino e rimozione.
 - **Audio**: upload, player nell'editor e nel player pubblico (play/pausa, barra di avanzamento). **Solo upload**, niente registrazione dal browser.
 - **Altri file**: nome del file e link di download, con `Content-Disposition: attachment` e `X-Content-Type-Options: nosniff`.
-- Lista unificata nell'editor con contatore `n / MAX_ATTACHMENTS_PER_SLIDE`; drag & drop solo nell'editor, anteprima e player seguono l'ordine.
+- Lista unificata nell'editor con contatore `n / MAX_ATTACHMENTS_PER_SLIDE` e pulsante "Sfoglia" sopra l'elenco; la lista scorre internamente senza allargare il pannello. Drag & drop solo nell'editor, anteprima e player seguono l'ordine.
 - **Commento**: testo semplice con Markdown minimale, mostrato come didascalia/note della slide.
 - Validazione server-side: estensione, MIME derivato dall'estensione, magic bytes per immagini/audio, deny-list per tipi pericolosi, limiti di dimensione configurabili (vedi 5).
 
@@ -239,6 +239,8 @@ REQUISITI.md
 | Libreria animazione | `@shikijs/magic-move` (ex `shiki-magic-move`). |
 | Spike M0 | Rinviato: la validazione del Magic Move si fa in M3 con l'anteprima. |
 | Layout M3 | Nav con metadati deck editabili; toolbar slide sopra il codice; commento e allegati sotto; anteprima e tema a destra. |
+| Layout editor M7 (decisione umana) | Commento sotto il codice, separato da uno splitter verticale (ridimensiona l'altezza). Allegati a destra del commento, separati da uno splitter orizzontale (ridimensiona la larghezza). Sotto 1000px di viewport gli allegati passano sotto il commento e gli splitter orizzontali spariscono. Quattro splitter in tutto: slide, commento, allegati, anteprima; tutti trascinabili e azionabili con le frecce. |
+| CSS M7 (decisione umana) | Bootstrap **5.3.3** stabile via CDN jsDelivr; template riscritti con classi Bootstrap e CSS custom ridotto al minimo (splitter, variabili di larghezza/altezza, monospazio, colori dei temi e degli allegati). Niente Bootstrap 6 alpha e nessun file vendor locale. |
 | Temi M3 | Solo `github-dark` e `github-light`, salvati su `Deck.theme` e applicati anche a CodeMirror. |
 | Commento | `marked` + `DOMPurify` da esm.sh; HTML sanitizzato senza attributi né link. |
 | Anteprima | `@shikijs/magic-move` serve i soli sotto moduli `/core` e `/renderer`; highlighter singleton con grammatiche lazy. |

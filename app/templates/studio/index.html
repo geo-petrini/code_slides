@@ -1,39 +1,45 @@
 {% extends "base.html" %}
 {% block title %}Studio · Code Slides{% endblock %}
 {% block content %}
-<h1>I tuoi deck</h1>
+<h1 class="h3 mb-3">I tuoi deck</h1>
 
-<form method="post" action="{{ url_for('studio.create_deck') }}" class="create-deck">
+<form method="post" action="{{ url_for('studio.create_deck') }}" class="row g-2 align-items-end mb-4">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <label for="deck-title">Nuovo deck</label>
-  <input id="deck-title" name="title" maxlength="255" required placeholder="Titolo del deck">
-  <label for="deck-description">Descrizione</label>
-  <input id="deck-description" name="description" placeholder="Opzionale">
-  <button type="submit">Crea deck</button>
+  <div class="col-md-4">
+    <label class="form-label" for="deck-title">Nuovo deck</label>
+    <input id="deck-title" name="title" class="form-control" maxlength="255" required placeholder="Titolo del deck">
+  </div>
+  <div class="col-md-5">
+    <label class="form-label" for="deck-description">Descrizione</label>
+    <input id="deck-description" name="description" class="form-control" placeholder="Opzionale">
+  </div>
+  <div class="col-auto">
+    <button type="submit" class="btn btn-primary">Crea deck</button>
+  </div>
 </form>
 
 {% if decks %}
-  <ul class="deck-list">
+  <ul class="list-unstyled d-flex flex-column gap-2">
     {% for deck in decks %}
-      <li>
-        <a href="{{ url_for('studio.deck_detail', deck_id=deck.id) }}">{{ deck.title }}</a>
-        <span class="muted">· {{ deck.status }} · {{ deck.slug }}</span>
+      <li class="d-flex flex-wrap align-items-center gap-2 border rounded p-2">
+        <a class="fw-semibold" href="{{ url_for('studio.deck_detail', deck_id=deck.id) }}">{{ deck.title }}</a>
+        <span class="text-muted small">· {{ deck.status }} · {{ deck.slug }}</span>
         {% if deck.status == 'published' %}
-          <a href="{{ url_for('play.play_deck', slug=deck.slug) }}">Vedi pubblico</a>
+          <a class="btn btn-sm btn-outline-success" href="{{ url_for('play.play_deck', slug=deck.slug) }}">Vedi pubblico</a>
         {% endif %}
-        <form method="post" action="{{ url_for('studio.set_deck_status', deck_id=deck.id) }}" class="inline">
+        <form method="post" action="{{ url_for('studio.set_deck_status', deck_id=deck.id) }}" class="d-inline ms-auto">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="status" value="{{ 'draft' if deck.status == 'published' else 'published' }}">
-          <button type="submit">{{ 'Rendi bozza' if deck.status == 'published' else 'Pubblica' }}</button>
+          <button type="submit" class="btn btn-sm btn-outline-primary">{{ 'Rendi bozza' if deck.status == 'published' else 'Pubblica' }}</button>
         </form>
-        <form method="post" action="{{ url_for('studio.delete_deck', deck_id=deck.id) }}" class="inline">
+        <form method="post" action="{{ url_for('studio.delete_deck', deck_id=deck.id) }}" class="d-inline">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="danger">Elimina</button>
+          <button type="submit" class="btn btn-sm btn-outline-danger">Elimina</button>
         </form>
       </li>
     {% endfor %}
   </ul>
 {% else %}
-  <p class="muted">Non hai ancora deck. Crea il primo con il modulo qui sopra.</p>
+  <p class="text-muted">Non hai ancora deck. Crea il primo con il modulo qui sopra.</p>
 {% endif %}
 {% endblock %}
