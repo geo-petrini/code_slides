@@ -84,8 +84,13 @@ sotto il codice animato. La UI usa Bootstrap 5.3.3 da CDN jsDelivr (con integrit
 verificata) e solo pochissimo CSS custom. Nell'editor il commento sta sotto il
 codice, gli allegati stanno alla destra del commento; quattro separatori
 (slide, commento, allegati, anteprima) si trascinano o si azionano con le frecce.
-Sotto 1000px di viewport gli allegati passano sotto il commento e i separatori
-orizzontali spariscono.
+L'editor occupa sempre tutta l'altezza disponibile: lista slide, codice e
+anteprima hanno ciascuno la propria scrollbar, senza scroll della pagina. Sotto
+1000px di viewport i pannelli si impilano, gli allegati passano sotto il
+commento, i separatori orizzontali spariscono e torna la scrollbar di pagina.
+Il selettore "Tema UI" nella navbar sceglie tra Bootstrap chiaro, Slate, Solar e
+Darkly (Bootswatch 5.3.3 da CDN con integrità verificata); la preferenza resta
+nel browser ed è indipendente dal tema del codice del deck.
 
 Gli allegati sono serviti da `/studio/assets/<id>` solo all'autore proprietario:
 ogni upload aggiunge un allegato (fino a `MAX_ATTACHMENTS_PER_SLIDE`) a una lista

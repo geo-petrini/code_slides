@@ -98,12 +98,47 @@ def test_editor_usa_tutta_l_altezza_con_bootstrap():
     assert "{% block body_class %}editor-page{% endblock %}" in template
     assert "{% block main_class %}container-fluid p-0 d-flex flex-column" in template
     assert 'class="editor d-flex flex-column flex-grow-1 min-h-0"' in template
-    assert ".editor-page { height: 100vh; overflow: hidden; }" in css
+    assert ".editor-page { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }" in css
+    assert ".editor-page > main { flex: 1 1 auto; min-height: 0; }" in css
     assert ".editor-row, .details-row { flex-direction: row; }" in css
     assert "flex-row" not in template
     assert "@media (max-width: 999.98px)" in css
     assert "--comment-height: 8rem;" in css
     assert "calc(100vh - 11rem)" not in css
+    assert ".code-editor .cm-editor { height: 100%; min-height: 100%; font-size: .9rem; }" in css
+    assert ".preview-code { height: auto !important; }" in css
+    assert "overflow: visible;" in css  # mobile: una sola scrollbar di pagina
+
+
+def test_tema_ui_bootswatch_con_selettore_persistente():
+    root = Path(__file__).resolve().parents[1]
+    base = (root / "app" / "templates" / "base.html").read_text(encoding="utf-8")
+
+    for theme in ("slate", "solar", "darkly"):
+        assert f'bootswatch@5.3.3/dist/{theme}/bootstrap.min.css' in base
+        assert f'data-ui-theme="{theme}"' in base
+    assert 'id="ui-theme-select"' in base
+    for value in ("default", "slate", "solar", "darkly"):
+        assert f'<option value="{value}">' in base
+    assert 'localStorage.getItem("code-slides-ui-theme")' in base
+    assert 'link.disabled = link.dataset.uiTheme !== selected' in base
+
+
+def test_lista_slide_e_bottoni_usano_bootstrap():
+    root = Path(__file__).resolve().parents[1]
+    js = (root / "app" / "static" / "editor.js").read_text(encoding="utf-8")
+    css = (root / "app" / "static" / "editor.css").read_text(encoding="utf-8")
+    template = (root / "app" / "templates" / "studio" / "deck.html").read_text(
+        encoding="utf-8"
+    )
+
+    assert 'class="slide-select btn btn-sm btn-link' in js
+    assert 'class="slide-duplicate btn btn-sm btn-outline-secondary border-0 p-1"' in js
+    assert 'class="slide-delete btn btn-sm btn-outline-danger border-0 p-1"' in js
+    assert 'class="asset-remove btn btn-sm btn-outline-danger border-0 p-1"' in js
+    assert 'class="slide-select btn btn-sm btn-link' in template
+    assert ".slide-item.is-active {" in css
+    assert "var(--bs-border-color)" in css
 
 
 def test_splitter_allegati_ridimensiona_larghezza():

@@ -337,21 +337,24 @@ function renderList() {
         const hasAssets = (slide.assets || []).length > 0;
         const hasComment = !!(slide.comment || "").trim();
         const badges = [
-          hasAssets ? '<span class="badge badge-attach" role="img" title="Allegati" aria-label="Allegati">📎</span>' : "",
-          hasComment ? '<span class="badge badge-comment" role="img" title="Commento" aria-label="Commento">💬</span>' : "",
+          hasAssets ? '<span class="badge badge-attach text-bg-secondary" role="img" title="Allegati" aria-label="Allegati">📎</span>' : "",
+          hasComment ? '<span class="badge badge-comment text-bg-secondary" role="img" title="Commento" aria-label="Commento">💬</span>' : "",
         ].join("");
         return `
         <li class="slide-item${slide.id === activeId ? " is-active" : ""}"
             data-slide-id="${slide.id}" data-position="${slide.position}">
-          <span class="slide-handle" aria-hidden="true">⋮⋮</span>
-          <button type="button" class="slide-select" data-slide-id="${slide.id}">
+          <span class="slide-handle text-secondary" aria-hidden="true">⋮⋮</span>
+          <button type="button" class="slide-select btn btn-sm btn-link text-start flex-grow-1 min-w-0 p-1"
+                  data-slide-id="${slide.id}">
             <span class="slide-number">${slide.position}</span>
             <span class="slide-name">${escapeHtml(slide.title || "Senza titolo")}</span>
             <span class="slide-badges">${badges}</span>
           </button>
-          <button type="button" class="slide-duplicate" data-slide-id="${slide.id}"
+          <button type="button" class="slide-duplicate btn btn-sm btn-outline-secondary border-0 p-1"
+                  data-slide-id="${slide.id}"
                   title="Duplica slide" aria-label="Duplica slide">⧉</button>
-          <button type="button" class="slide-delete" data-slide-id="${slide.id}"
+          <button type="button" class="slide-delete btn btn-sm btn-outline-danger border-0 p-1"
+                  data-slide-id="${slide.id}"
                   title="Elimina slide" aria-label="Elimina slide">✕</button>
         </li>`;
       },
@@ -393,7 +396,8 @@ function renderAttachments() {
           <span class="asset-handle" aria-hidden="true">⋮⋮</span>
           ${thumb}
           <span class="asset-name" title="${escapeHtml(asset.original_name)}">${icon} ${escapeHtml(asset.original_name)}</span>
-          <button type="button" class="asset-remove" data-asset-id="${asset.id}"
+          <button type="button" class="asset-remove btn btn-sm btn-outline-danger border-0 p-1"
+                  data-asset-id="${asset.id}"
                   title="Rimuovi allegato" aria-label="Rimuovi ${escapeHtml(asset.original_name)}">✕</button>
         </li>`;
     })

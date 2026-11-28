@@ -42,14 +42,20 @@
       </div>
       <ol id="slide-list" class="slide-list list-unstyled flex-grow-1 min-h-0 overflow-auto mb-0 p-2" aria-label="Ordine delle slide">
         {% for slide in deck.slides %}
-          <li class="slide-item d-flex align-items-center gap-1 mb-1 p-1 rounded border border-transparent" data-slide-id="{{ slide.id }}" data-position="{{ slide.position }}">
+          {% set has_assets = slide.assets|length > 0 %}
+          {% set has_comment = slide.comment|trim != '' %}
+          <li class="slide-item d-flex align-items-center gap-1 mb-1 p-1 rounded border" data-slide-id="{{ slide.id }}" data-position="{{ slide.position }}">
             <span class="slide-handle text-secondary" aria-hidden="true">⋮⋮</span>
             <button type="button" class="slide-select btn btn-sm btn-link text-start flex-grow-1 min-w-0 p-1" data-slide-id="{{ slide.id }}">
-              <span class="slide-number text-muted">{{ slide.position }}</span>
+              <span class="slide-number">{{ slide.position }}</span>
               <span class="slide-name text-truncate">{{ slide.title or 'Senza titolo' }}</span>
+              <span class="slide-badges">
+                {% if has_assets %}<span class="badge badge-attach text-bg-secondary" role="img" title="Allegati" aria-label="Allegati">📎</span>{% endif %}
+                {% if has_comment %}<span class="badge badge-comment text-bg-secondary" role="img" title="Commento" aria-label="Commento">💬</span>{% endif %}
+              </span>
             </button>
-            <button type="button" class="slide-duplicate btn btn-sm btn-link" data-slide-id="{{ slide.id }}" title="Duplica slide" aria-label="Duplica slide">⧉</button>
-            <button type="button" class="slide-delete btn btn-sm btn-link text-danger" data-slide-id="{{ slide.id }}" title="Elimina slide" aria-label="Elimina slide">✕</button>
+            <button type="button" class="slide-duplicate btn btn-sm btn-outline-secondary border-0 p-1" data-slide-id="{{ slide.id }}" title="Duplica slide" aria-label="Duplica slide">⧉</button>
+            <button type="button" class="slide-delete btn btn-sm btn-outline-danger border-0 p-1" data-slide-id="{{ slide.id }}" title="Elimina slide" aria-label="Elimina slide">✕</button>
           </li>
         {% endfor %}
       </ol>

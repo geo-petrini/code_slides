@@ -1,7 +1,16 @@
 /* CSS custom minimo: il layout è Bootstrap 5.3 + utility class nei template.
    Qui restano solo splitters, larghezze variabili, resa del codice e del tema. */
 
-.editor-page { height: 100vh; overflow: hidden; }
+/* Il body è il contenitore flex: senza questo, main/.editor crescono con il
+   codice e i pannelli inferiori finiscono fuori dallo schermo. */
+.editor-page { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+.editor-page > main { flex: 1 1 auto; min-height: 0; }
+
+/* Desktop: il guscio resta alto quanto il viewport e scrollano solo i pannelli
+   che contengono testo. min-height:0 è necessario ai figli flex per poter
+   restringersi e mostrare la propria scrollbar invece di spingere il fondo. */
+.editor-page :is(.slide-list, .code-editor, .asset-list, .comment-preview,
+                 .preview-assets, .preview-code) { min-height: 0; }
 
 .editor {
   --thumb-width: 14rem;
@@ -18,7 +27,7 @@
   position: relative;
   flex: 0 0 auto;
   border-radius: .25rem;
-  background: #8882;
+  background: var(--bs-secondary-bg);
   transition: background .15s ease;
 }
 .splitter::after {
@@ -26,17 +35,17 @@
   position: absolute;
   inset: 0;
   margin: auto;
-  background: #8888;
+  background: var(--bs-secondary-color);
 }
 .splitter-x { width: 8px; cursor: col-resize; }
 .splitter-x::after { width: 2px; height: 2.5rem; }
 .splitter-y { height: 8px; cursor: row-resize; }
 .splitter-y::after { width: 2.5rem; height: 2px; }
 .splitter:hover, .splitter:focus-visible, .splitter.is-dragging {
-  background: #6090e055;
+  background: rgba(var(--bs-primary-rgb), .28);
   outline: none;
 }
-.splitter:hover::after, .splitter:focus-visible::after { background: #6090e0; }
+.splitter:hover::after, .splitter:focus-visible::after { background: var(--bs-primary); }
 body.is-resizing { user-select: none; }
 
 .thumbnails { width: var(--thumb-width); flex: 0 0 auto; }
@@ -45,11 +54,12 @@ body.is-resizing { user-select: none; }
 .details-row { height: var(--comment-height); flex: 0 0 auto; }
 
 /* CodeMirror e Shiki: font e colori non gestibili con le utility Bootstrap. */
-.code-editor .cm-editor { height: 100%; font-size: .9rem; }
+.code-editor .cm-editor { height: 100%; min-height: 100%; font-size: .9rem; }
 .code-editor .cm-scroller { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 .preview-code {
   flex: 1 1 auto;
   min-height: 8rem;
+  overflow: auto;
   padding: .7rem;
   background: #0d1117;
   color: #c9d1d9;
@@ -77,38 +87,65 @@ body.is-resizing { user-select: none; }
 [data-theme="github-light"] .preview-code .shiki-magic-move-enter-active { color: #1a7f37 !important; }
 [data-theme="github-light"] .preview-code .shiki-magic-move-leave-active { color: #cf222e !important; }
 
-.preview-pane .comment-preview { flex: 0 0 auto; max-height: 35%; }
-.preview-assets { flex: 0 0 auto; max-height: 45%; }
+.preview-pane .comment-preview { flex: 0 1 auto; max-height: 35%; }
+.preview-assets { flex: 0 1 auto; max-height: 45%; }
 .comment-preview :is(h1, h2, h3, p, ul, ol, blockquote, pre) { margin: .35rem 0; }
-.comment-preview code { background: #8882; padding: .05rem .25rem; border-radius: .2rem; }
+.comment-preview code { background: var(--bs-tertiary-bg); padding: .05rem .25rem; border-radius: .2rem; }
 .comment-preview pre code { display: block; padding: .5rem; overflow-x: auto; }
 
-/* Lista allegati riordinabile. */
-.asset-list { list-style: none; }
-.asset-item {
+/* Liste riordinabili: stessa card per slide e allegati, colori del tema UI. */
+.slide-list, .asset-list { list-style: none; }
+.slide-item, .asset-item {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .25rem .35rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-sm);
+  background: var(--bs-body-bg);
+  font-size: .85rem;
+}
+.slide-item.is-active {
+  border-color: var(--bs-primary);
+  background: rgba(var(--bs-primary-rgb), .09);
+}
+.slide-handle, .asset-handle { cursor: grab; color: var(--bs-secondary-color); }
+.slide-select {
   display: flex;
   align-items: center;
   gap: .4rem;
-  padding: .2rem .3rem;
-  border: 1px solid #8884;
-  border-radius: .25rem;
-  font-size: .85rem;
+  color: var(--bs-body-color);
+  text-decoration: none;
 }
-.asset-handle { cursor: grab; color: #888; }
+.slide-select:hover, .slide-select:focus-visible { color: var(--bs-body-color); }
+.slide-number {
+  flex: 0 0 auto;
+  min-width: 1.5rem;
+  padding: .05rem .25rem;
+  border-radius: var(--bs-border-radius-sm);
+  background: var(--bs-tertiary-bg);
+  color: var(--bs-secondary-color);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.slide-item.is-active .slide-number { background: var(--bs-primary); color: #fff; }
+.slide-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slide-badges { display: inline-flex; gap: .15rem; }
+.badge-attach, .badge-comment { font-size: .7rem; padding: .15rem .3rem; }
 .asset-thumb { width: 2.2rem; height: 2.2rem; object-fit: cover; border-radius: .2rem; }
 .asset-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.asset-file { padding: .5rem .7rem; border-top: 1px solid #8886; overflow-wrap: anywhere; }
-.asset-file a { color: #58a6ff; }
-[data-theme="github-light"] .asset-file a { color: #0969da; }
+.asset-file { padding: .5rem .7rem; border-top: 1px solid var(--bs-border-color); overflow-wrap: anywhere; }
+.asset-file a { color: var(--bs-link-color); }
 
 .image-modal {
-  border: 1px solid #8886;
+  border: 1px solid var(--bs-border-color);
   border-radius: .4rem;
   padding: 2.5rem 1rem 1rem;
   max-width: 94vw;
   max-height: 94vh;
-  background: #161b22;
-  color: inherit;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
 }
 .image-modal::backdrop { background: #000b; }
 .image-modal img { display: block; max-width: 90vw; max-height: 84vh; object-fit: contain; }
@@ -116,7 +153,7 @@ body.is-resizing { user-select: none; }
 
 /* Sotto 1000px gli allegati passano sotto il commento e gli splitter spariscono. */
 @media (max-width: 999.98px) {
-  .editor-page { height: auto; overflow: visible; }
+  .editor-page { height: auto; min-height: 100vh; overflow: visible; }
   .editor-row { flex-direction: column; }
   .thumbnails, .preview-pane, .slide-attachments { width: auto; flex: 1 1 auto; }
   .editor .splitter-x { display: none; }
@@ -124,4 +161,8 @@ body.is-resizing { user-select: none; }
   .slide-comments { height: 13rem; flex: 0 0 auto; }
   .slide-attachments { min-height: 14rem; }
   .code-editor, .preview-code { min-height: 18rem; }
+  /* I pannelli si impilano: ha senso una sola scrollbar di pagina. */
+  .editor-page :is(.slide-list, .code-editor, .asset-list, .comment-preview,
+                   .preview-assets, .preview-code) { overflow: visible; }
+  .preview-code { height: auto !important; }
 }

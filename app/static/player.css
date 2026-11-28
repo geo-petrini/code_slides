@@ -38,17 +38,16 @@
   object-fit: contain;
 }
 .slide-audio { width: 100%; }
-.asset-file a { color: #58a6ff; }
-[data-theme="github-light"] .asset-file a { color: #0969da; }
+.asset-file a { color: var(--bs-link-color); }
 
 .image-modal {
-  border: 1px solid #8886;
+  border: 1px solid var(--bs-border-color);
   border-radius: .4rem;
   padding: 2.5rem 1rem 1rem;
   max-width: 94vw;
   max-height: 94vh;
-  background: #161b22;
-  color: inherit;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
 }
 .image-modal::backdrop { background: #000b; }
 .image-modal img { display: block; max-width: 90vw; max-height: 84vh; object-fit: contain; }
