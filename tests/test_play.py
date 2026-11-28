@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 from app.extensions import db
@@ -95,6 +96,52 @@ def test_player_pubblico_contiene_payload_e_import_map(client, deck_of_a):
     assert b"const x = 1;" in page.data
     assert b"/play/assets/" in page.data
     assert b"/studio/assets/" not in page.data
+
+
+def test_player_usa_slider_per_saltare_alle_slide(client, deck_of_a):
+    publish(deck_of_a)
+    login(client)
+    for _ in range(3):
+        new_slide(client, deck_of_a.id)
+    client.post("/auth/logout")
+
+    page = client.get("/play/deck-di-a")
+    html = page.get_data(as_text=True)
+    slider = re.search(r'<input[^>]*id="player-slide-slider"[^>]*>', html)
+
+    assert page.status_code == 200
+    assert slider is not None
+    assert 'type="range"' in slider.group(0)
+    assert 'min="1"' in slider.group(0)
+    assert 'max="3"' in slider.group(0)
+    assert 'step="1"' in slider.group(0)
+    assert 'aria-label="Vai alla slide"' in slider.group(0)
+    assert "disabled" not in slider.group(0)
+    assert "player-progress-bar" not in html
+    assert 'id="player-counter" class="small text-nowrap flex-shrink-0"' in html
+
+    root = Path(__file__).resolve().parents[1]
+    code = (root / "app" / "static" / "player.js").read_text(encoding="utf-8")
+    css = (root / "app" / "static" / "player.css").read_text(encoding="utf-8")
+    assert 'slideSlider.addEventListener("input"' in code
+    assert "showSlide(target, false)" in code
+    assert "event.target === slideSlider" in code
+    assert '"--range-fill"' in code
+    assert "progressBar" not in code
+    assert "#player-slide-slider::-webkit-slider-runnable-track" in css
+    assert "#player-slide-slider::-moz-range-progress" in css
+    assert "min-width: 0" in css
+
+
+def test_player_senza_slide_disabilita_lo_slider(client, deck_of_a):
+    publish(deck_of_a)
+
+    html = client.get("/play/deck-di-a").get_data(as_text=True)
+    slider = re.search(r'<input[^>]*id="player-slide-slider"[^>]*>', html)
+
+    assert slider is not None
+    assert 'max="1"' in slider.group(0)
+    assert "disabled" in slider.group(0)
 
 
 def test_player_bozza_e_404_per_visitatori_e_altri_autori(

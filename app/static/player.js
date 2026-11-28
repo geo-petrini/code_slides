@@ -6,7 +6,7 @@ const deckTheme = player.dataset.theme || "github-dark";
 
 const titleEl = document.getElementById("player-slide-title");
 const counterEl = document.getElementById("player-counter");
-const progressBar = document.getElementById("player-progress-bar");
+const slideSlider = document.getElementById("player-slide-slider");
 const codeEl = document.getElementById("player-code");
 
 // Durante l'animazione Magic Move i token sono posizionati in assoluto: il
@@ -214,7 +214,14 @@ function showSlide(index, animate = true) {
 
   titleEl.textContent = slide.title || "Senza titolo";
   counterEl.textContent = `${index + 1} / ${slides.length}`;
-  progressBar.style.width = `${((index + 1) / slides.length) * 100}%`;
+  slideSlider.value = String(index + 1);
+  // Riempimento fino al cursore, come la vecchia progress bar.
+  const filled = slides.length > 1 ? (index / (slides.length - 1)) * 100 : 100;
+  slideSlider.style.setProperty("--range-fill", `${filled}%`);
+  slideSlider.setAttribute(
+    "aria-valuetext",
+    `Slide ${index + 1} di ${slides.length}: ${slide.title || "Senza titolo"}`,
+  );
   prevButton.disabled = index === 0;
   nextButton.disabled = index === slides.length - 1;
   copyStatus.textContent = "";
@@ -253,7 +260,18 @@ prevButton.addEventListener("click", () => go(-1));
 nextButton.addEventListener("click", () => go(1));
 copyButton.addEventListener("click", copyCode);
 
+// I salti dallo slider sono istantanei: il Magic Move resta riservato ai
+// passi singoli fatti con bottoni, frecce o swipe.
+slideSlider.addEventListener("input", (event) => {
+  const target = Number(event.target.value) - 1;
+  if (target === currentIndex) return;
+  showSlide(target, false);
+});
+
 document.addEventListener("keydown", (event) => {
+  // Sullo slider le frecce muovono il range nativo, un passo alla volta:
+  // gestirle anche qui causerebbe un doppio salto.
+  if (event.target === slideSlider) return;
   if (event.key === "ArrowRight") {
     event.preventDefault();
     go(1);
@@ -292,6 +310,7 @@ if (slides.length === 0) {
   prevButton.disabled = true;
   nextButton.disabled = true;
   copyButton.disabled = true;
+  slideSlider.disabled = true;
 } else {
   showSlide(0, false);
   await initMarkdown();

@@ -37,6 +37,22 @@
   max-height: 22rem;
   object-fit: contain;
 }
+/* Lo slider conserva il riempimento della vecchia progress bar. */
+#player-slide-slider {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+#player-slide-slider::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    to right,
+    var(--bs-primary) 0 var(--range-fill, 0%),
+    var(--bs-secondary-bg) var(--range-fill, 0%) 100%
+  );
+}
+#player-slide-slider::-moz-range-track { background: var(--bs-secondary-bg); }
+#player-slide-slider::-moz-range-progress { background: var(--bs-primary); }
+
 .slide-audio { width: 100%; }
 .asset-file a { color: var(--bs-link-color); }
 

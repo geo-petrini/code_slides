@@ -15,10 +15,18 @@
     <h1 class="h3 mb-0">{{ deck.title }}</h1>
     <h2 id="player-slide-title" class="h5 fw-normal text-muted mb-0"></h2>
     <div class="d-flex align-items-center gap-3">
-      <span id="player-counter" class="small" role="status" aria-live="polite">1 / 1</span>
-      <div class="progress flex-grow-1" style="height: .4rem" aria-hidden="true">
-        <div id="player-progress-bar" class="progress-bar"></div>
-      </div>
+      <span id="player-counter" class="small text-nowrap flex-shrink-0" role="status" aria-live="polite">1 / 1</span>
+      <input
+        type="range"
+        id="player-slide-slider"
+        class="form-range flex-grow-1"
+        min="1"
+        max="{{ slides_payload|length or 1 }}"
+        step="1"
+        value="1"
+        aria-label="Vai alla slide"
+        {% if not slides_payload %}disabled{% endif %}
+      >
     </div>
   </header>
 
