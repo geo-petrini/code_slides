@@ -171,6 +171,13 @@ def create_deck():
     return redirect(url_for("studio.deck_detail", deck_id=deck.id))
 
 
+@studio_bp.route("/profile")
+@login_required
+def profile():
+    """Pagina minimale del profilo, da ampliare nelle prossime milestone."""
+    return render_template("studio/profile.html", user=current_user)
+
+
 @studio_bp.route("/decks/<int:deck_id>")
 @login_required
 def deck_detail(deck_id):

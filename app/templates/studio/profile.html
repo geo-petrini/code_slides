@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Profilo · Code Slides{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Profilo</h1>
+<div class="card">
+  <div class="card-body">
+    <dl class="row mb-0">
+      <dt class="col-sm-3">Email</dt><dd class="col-sm-9">{{ user.email }}</dd>
+      <dt class="col-sm-3">Ruolo</dt><dd class="col-sm-9">{{ user.role }}</dd>
+      <dt class="col-sm-3">Membro dal</dt><dd class="col-sm-9">{{ user.created_at.strftime('%d/%m/%Y') if user.created_at else '—' }}</dd>
+    </dl>
+  </div>
+</div>
+<a class="btn btn-outline-secondary mt-3" href="{{ url_for('studio.index') }}">Torna ai deck</a>
+{% endblock %}

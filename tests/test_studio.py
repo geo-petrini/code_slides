@@ -324,3 +324,43 @@ def test_ownership_su_tutti_gli_endpoint_slide(
 
 def test_csrf_su_patch_senza_token(csrf_client):
     assert csrf_client.patch("/studio/slides/1", json={"code": "x"}).status_code == 400
+
+
+def test_navbar_ordine_hamburger_e_dropdown_utente():
+    root = Path(__file__).resolve().parents[1]
+    base = (root / "app" / "templates" / "base.html").read_text(encoding="utf-8")
+    css = (root / "app" / "static" / "app.css").read_text(encoding="utf-8")
+
+    assert 'class="navbar navbar-expand-lg' in base
+    assert 'data-bs-target="#mainNavbar"' in base
+    assert 'id="mainNavbar"' in base
+    assert 'bootstrap.bundle.min.js' in base
+    assert 'integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"' in base
+
+    order = [
+        base.index("navbar-brand brand-chip"),
+        base.index(">Gallery</a>"),
+        base.index(">Studio</a>"),
+        base.index("{% block nav_extra %}"),
+        base.index('id="ui-theme-select"'),
+        base.index('id="userMenu"'),
+    ]
+    assert order == sorted(order)
+
+    assert "url_for('studio.profile')" in base
+    assert 'class="dropdown-item" href="{{ url_for(\'studio.profile\') }}">Profilo</a>' in base
+    assert '<button type="submit" class="dropdown-item">Esci</button>' in base
+    assert ".navbar-brand.brand-chip {" in css
+    assert "background: #212529;" in css
+    assert "color: #fff;" in css
+
+
+def test_pagina_profilo_minima(client, author_a):
+    assert client.get("/studio/profile").status_code == 302
+
+    login(client)
+    page = client.get("/studio/profile")
+    assert page.status_code == 200
+    assert b"Profilo" in page.data
+    assert b"a@example.com" in page.data
+    assert b"Torna ai deck" in page.data
