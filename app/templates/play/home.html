@@ -2,10 +2,10 @@
 {% block title %}Code Slides · Slide di codice animate{% endblock %}
 {% block content %}
 <section class="card shadow-sm p-4 p-md-5 mb-5">
-  <div class="row align-items-center g-4">
-    <div class="col-lg-7">
+  <div class="row">
+    <div class="col-lg-10">
       <p class="small fw-semibold text-uppercase text-secondary mb-2">Per lezioni, workshop e code review</p>
-      <h1 class="display-5 fw-bold">Slide di codice che si trasformano, non solo cambiano.</h1>
+      <h1 class="display-5 fw-bold">Slide di codice che si trasformano</h1>
       <p class="lead mt-3">
         Code Slides trasforma una sequenza di snippet in una lezione interattiva:
         il codice resta al centro e i token che cambiano si animano con Magic Move,
@@ -18,20 +18,6 @@
         {% endif %}
       </div>
       <p class="small text-muted mt-3 mb-0">Nessun account è necessario per guardare un deck pubblico.</p>
-    </div>
-    <div class="col-lg-5">
-      <div class="card shadow-sm">
-        <div class="card-header d-flex justify-content-between align-items-center small text-muted">
-          <span>Lezione di esempio</span><span class="badge text-bg-secondary">2 / 3</span>
-        </div>
-        <pre class="home-code mb-0"><code>def saluta(nome):
-    return f"Ciao, {nome}!"</code></pre>
-        <div class="card-footer">
-          <div class="progress" style="height: .35rem" aria-hidden="true">
-            <div class="progress-bar" style="width: 66%"></div>
-          </div>
-        </div>
-      </div>
     </div>
   </div>
 </section>
@@ -70,8 +56,8 @@
           <span class="badge text-bg-primary mb-2">03</span>
           <h3 class="h6 card-title">Lascia guidare chi guarda</h3>
           <p class="card-text small text-muted mb-0">
-            Il player si naviga con bottoni, frecce o swipe, senza autoplay e senza
-            account. Lo slug stabile fa sempre ritrovare la stessa lezione.
+            Il player si naviga con tasti, frecce o swipe, al ritmo che vuoi tu.
+            Nessun account è necessario per seguirlo.
           </p>
         </div>
       </article>
@@ -81,17 +67,66 @@
 
 <section class="mb-5">
   <h2 class="h4 mb-3">Come funziona</h2>
-  <ol class="list-group list-group-numbered">
-    <li class="list-group-item">
-      <strong>Crea un deck</strong> e dai un titolo: è il contenitore delle tue slide.
-    </li>
-    <li class="list-group-item">
-      <strong>Aggiungi le slide</strong> una per una, con codice, commento e allegati.
-    </li>
-    <li class="list-group-item">
-      <strong>Pubblica</strong> quando sei pronto e condividi il link <code>/play/&lt;slug&gt;</code>.
-    </li>
-  </ol>
+  <div class="d-flex flex-column flex-md-row align-items-stretch gap-3">
+    <article class="card flex-grow-1 border-top border-3 border-secondary shadow-sm">
+      <div class="card-body d-flex flex-column gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <span class="d-inline-flex bg-secondary-subtle text-body p-2 rounded-circle">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2 1.5A1.5 1.5 0 0 1 3.5 0h9A1.5 1.5 0 0 1 14 1.5v13A1.5 1.5 0 0 1 12.5 16h-9A1.5 1.5 0 0 1 2 14.5v-13Zm1.5-.5a.5.5 0 0 0-.5.5v13a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5v-13a.5.5 0 0 0-.5-.5h-9ZM4 4h8v1H4V4Zm0 3h8v1H4V7Zm0 3h5v1H4v-1Z"/>
+            </svg>
+          </span>
+          <span class="badge text-bg-secondary rounded-pill">1</span>
+        </div>
+        <h3 class="h6 card-title mb-0">Crea il deck</h3>
+        <p class="card-text small text-muted mb-0">Dai un titolo: è il punto di partenza.</p>
+      </div>
+    </article>
+
+    <div class="d-flex d-md-none justify-content-center" aria-hidden="true">
+      <span class="badge rounded-pill text-bg-secondary fs-6 px-3">↓</span>
+    </div>
+    <div class="d-none d-md-flex align-items-center px-1" aria-hidden="true">
+      <span class="badge rounded-pill text-bg-secondary fs-6 px-3">→</span>
+    </div>
+
+    <article class="card flex-grow-1 border-top border-3 border-secondary shadow-sm">
+      <div class="card-body d-flex flex-column gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <span class="d-inline-flex bg-secondary-subtle text-body p-2 rounded-circle">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0Zm3.5 8-5.5 3.5v-7L11.5 8Z"/>
+            </svg>
+          </span>
+          <span class="badge text-bg-secondary rounded-pill">2</span>
+        </div>
+        <h3 class="h6 card-title mb-0">Aggiungi le slide</h3>
+        <p class="card-text small text-muted mb-0">Una per ogni passaggio, con codice, commento e allegati.</p>
+      </div>
+    </article>
+
+    <div class="d-flex d-md-none justify-content-center" aria-hidden="true">
+      <span class="badge rounded-pill text-bg-secondary fs-6 px-3">↓</span>
+    </div>
+    <div class="d-none d-md-flex align-items-center px-1" aria-hidden="true">
+      <span class="badge rounded-pill text-bg-secondary fs-6 px-3">→</span>
+    </div>
+
+    <article class="card flex-grow-1 border-top border-3 border-secondary shadow-sm">
+      <div class="card-body d-flex flex-column gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <span class="d-inline-flex bg-secondary-subtle text-body p-2 rounded-circle">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M6.5 9.5a4 4 0 0 1 0-5.66l2-2a4 4 0 0 1 5.66 5.66l-1.2 1.2-1.41-1.41 1.2-1.2a2 2 0 0 0-2.83-2.83l-2 2a2 2 0 0 0 0 2.83l1.42 1.41-1.42 1.42-1.41-1.42Zm3 3a4 4 0 0 1 0 5.66l-2 2a4 4 0 0 1-5.66-5.66l1.2-1.2 1.41 1.41-1.2 1.2a2 2 0 0 0 2.83 2.83l2-2a2 2 0 0 0 0-2.83l-1.42-1.41 1.42-1.42 1.41 1.42Z"/>
+            </svg>
+          </span>
+          <span class="badge text-bg-secondary rounded-pill">3</span>
+        </div>
+        <h3 class="h6 card-title mb-0">Pubblica e condividi</h3>
+        <p class="card-text small text-muted mb-0">Chi riceve il link entra subito nel player.</p>
+      </div>
+    </article>
+  </div>
 </section>
 
 <section class="mb-5">
@@ -114,8 +149,8 @@
         <div class="card-body">
           <h3 class="h6 card-title">Per chi impara</h3>
           <ul class="small text-muted mb-0">
-            <li>Naviga con bottoni, frecce o swipe: il ritmo lo scegli tu.</li>
-            <li>Nessun autoplay: l'animazione parte solo quando cambi slide.</li>
+            <li>Naviga con tasti, frecce o swipe: il ritmo lo scegli tu.</li>
+            <li>Puoi tornare indietro e rivedere un passaggio quando vuoi.</li>
             <li>Puoi copiare il codice e rivedere gli allegati quando vuoi.</li>
           </ul>
         </div>

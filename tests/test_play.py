@@ -31,10 +31,23 @@ def test_home_descrive_il_prodotto_senza_call_to_registrazione(client):
         "Magic Move",
         "ufficiale=False",
         "Sfoglia i deck",
+        "tasti, frecce o swipe, al ritmo che vuoi tu",
+        "Crea il deck",
+        "Aggiungi le slide",
+        "Pubblica e condividi",
+        "→",
     ):
         assert text in main
 
-    assert "Registrati" not in main
+    for removed in (
+        "Registrati",
+        "non solo cambiano",
+        "lezione di esempio",
+        "autoplay",
+        "Lo slug stabile",
+    ):
+        assert removed not in main
+
     assert 'href="/play/"' in main
 
     root = Path(__file__).resolve().parents[1]
