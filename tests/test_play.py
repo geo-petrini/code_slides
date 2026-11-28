@@ -168,5 +168,6 @@ def test_player_prenota_altezza_del_codice_prima_dell_animazione():
 
     assert "player-code-measure" in code
     assert ".player-code-measure {" in css
-    assert code.index("reserveCodeHeight(to)") < code.index("renderer.render(synced.to)")
+    assert code.index("reserveCodeHeight(to, animate)") < code.index("renderer.render(synced.to)")
+    assert "Math.max(currentHeight, targetHeight)" in code
     assert 'codeEl.style.removeProperty("height")' in code
