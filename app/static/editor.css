@@ -56,6 +56,13 @@ body.is-resizing { user-select: none; }
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .preview-code.shiki-magic-move-container { white-space: pre-wrap; }
+.preview-code-measure {
+  position: absolute;
+  left: -9999px;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: pre-wrap;
+}
 [data-theme="github-light"] .preview-code { background: #fff; color: #24292f; }
 
 /* Delta animato: !important sovrascrive il colore inline generato da Shiki. */

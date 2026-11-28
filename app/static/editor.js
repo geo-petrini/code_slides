@@ -27,6 +27,30 @@ const deckThemeField = document.getElementById("deck-theme-field");
 const deckStatusEl = document.getElementById("deck-save-status");
 const codeHost = document.getElementById("code-editor");
 const previewCodeEl = document.getElementById("preview-code");
+
+// Durante l'animazione Magic Move i token sono posizionati in assoluto: il
+// contenitore non si adatta da solo. Un clone nascosto con lo stesso stile
+// misura il testo di partenza e di destinazione. Quando si torna a una slide
+// più corta manteniamo l'altezza massima finché il testo vecchio non è uscito:
+// la riduzione avviene solo al termine dell'animazione.
+const previewMeasure = document.createElement("div");
+previewMeasure.className = "preview-code preview-code-measure";
+previewMeasure.setAttribute("aria-hidden", "true");
+previewCodeEl.parentElement.append(previewMeasure);
+
+function reservePreviewHeight(from, to, animate) {
+  previewMeasure.style.width = `${previewCodeEl.getBoundingClientRect().width}px`;
+  const measure = (snapshot) => {
+    previewMeasure.textContent = snapshot?.code || "";
+    return previewMeasure.getBoundingClientRect().height;
+  };
+  const targetHeight = measure(to);
+  const height = animate
+    ? Math.max(previewCodeEl.getBoundingClientRect().height, measure(from), targetHeight)
+    : targetHeight;
+  previewCodeEl.style.height = `${height}px`;
+}
+
 const previewAssets = document.getElementById("preview-assets");
 const imageModal = document.getElementById("image-modal");
 const imageModalImg = document.getElementById("image-modal-img");
@@ -461,14 +485,19 @@ async function previewChange(from, to, animate) {
   if (!highlighter || !renderer || !to) return;
   const fromTokens = await keyedTokens(from || { code: "", language: "python" });
   const toTokens = await keyedTokens(to);
-  if (animate) {
-    // Si sincronizzano le chiavi prima di disegnare: i token comuni devono
-    // avere la stessa chiave in entrambi gli snapshot per potersi spostare.
-    const synced = coreApi.syncTokenKeys(fromTokens, toTokens);
-    renderer.replace(synced.from);
-    await renderer.render(synced.to);
-  } else {
-    renderer.replace(toTokens);
+  reservePreviewHeight(from, to, animate);
+  try {
+    if (animate) {
+      // Si sincronizzano le chiavi prima di disegnare: i token comuni devono
+      // avere la stessa chiave in entrambi gli snapshot per potersi spostare.
+      const synced = coreApi.syncTokenKeys(fromTokens, toTokens);
+      renderer.replace(synced.from);
+      await renderer.render(synced.to);
+    } else {
+      renderer.replace(toTokens);
+    }
+  } finally {
+    previewCodeEl.style.removeProperty("height");
   }
 }
 

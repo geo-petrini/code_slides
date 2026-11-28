@@ -131,6 +131,20 @@ def test_replay_anteprima_solo_se_loop_attivo():
     )
 
 
+def test_anteprima_prenota_altezza_del_codice_prima_dell_animazione():
+    root = Path(__file__).resolve().parents[1]
+    js = (root / "app" / "static" / "editor.js").read_text(encoding="utf-8")
+    css = (root / "app" / "static" / "editor.css").read_text(encoding="utf-8")
+
+    assert "preview-code-measure" in js
+    assert ".preview-code-measure {" in css
+    assert js.index("reservePreviewHeight(from, to, animate)") < js.index(
+        "renderer.render(synced.to)"
+    )
+    assert "Math.max(previewCodeEl.getBoundingClientRect().height, measure(from), targetHeight)" in js
+    assert 'previewCodeEl.style.removeProperty("height")' in js
+
+
 def test_aggiunta_e_autosave_slide(client, deck_of_a):
     login(client)
     slide = new_slide(client, deck_of_a.id)

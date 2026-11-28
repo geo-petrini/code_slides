@@ -187,7 +187,7 @@ REQUISITI.md
 **M3, anteprima animata e allegati**
 - Anteprima live della transizione nell'editor; titolo, commento Markdown, upload immagine e audio con player, selettore del tema.
 - Layout: titolo/descrizione del deck nella nav (autosave); titolo slide e linguaggio nella toolbar sopra il codice; commento e controlli allegati sotto il codice; anteprima nella colonna destra con selettore tema.
-- Animazione: al cambio slide si calcola il delta tra `precedente` e `corrente` con il diff dei token (`syncTokenKeys`): i token comuni si spostano, quelli aggiunti entrano evidenziati in verde, quelli rimossi escono in rosso. Dopo 1s di inattività parte un replay limitato a quella coppia solo se "Loop" è attivo (predefinito); con Loop disattivato l'animazione avviene una sola volta. La slide selezionata non cambia. L'animazione resta attiva anche con `prefers-reduced-motion`.
+- Animazione: al cambio slide si calcola il delta tra `precedente` e `corrente` con il diff dei token (`syncTokenKeys`): i token comuni si spostano, quelli aggiunti entrano evidenziati in verde, quelli rimossi escono in rosso. Dopo 1s di inattività parte un replay limitato a quella coppia solo se "Loop" è attivo (predefinito); con Loop disattivato l'animazione avviene una sola volta. La slide selezionata non cambia. L'animazione resta attiva anche con `prefers-reduced-motion`. L'altezza dell'anteprima viene prenotata prima dell'animazione con un clone nascosto a stessa larghezza/tipografia: in avanti si riserva l'altezza di destinazione, indietro si mantiene il massimo tra quella corrente e quella di destinazione e si riduce solo a fine animazione, evitando overflow in entrambi i sensi (stessa logica del player).
 - Immagine sotto il codice animato in anteprima e nel futuro player, con pulsante per aprirla a dimensione originale in un overlay modale. L'audio della slide è nel pannello di anteprima, sotto l'immagine e sopra il selettore tema.
 - Layout ridimensionabile: separatori trascinabili (anche da tastiera) tra slide/editor/anteprima e tra codice/commento.
 - CodeMirror evidenzia il codice con lo stesso tema del deck; Tab inserisce 4 spazi (Shift-Tab li rimuove).
@@ -265,7 +265,7 @@ REQUISITI.md
 | Cleanup file | Cancellazione sincrona su delete/sostituzione + comando `flask cleanup-assets` per gli orfani pregressi; nessuno sweep automatico all'avvio. |
 | Ridimensionamento | Separatori trascinabili tra i tre pannelli e tra codice/commento; dimensioni salvate solo nella sessione, non persistenti. |
 | Editor codice | Evidenziazione CodeMirror con i legacy mode da esm.sh (`mode/<nome>`) e tema del deck; Tab = 4 spazi, Shift-Tab li rimuove. |
-| Anteprima tecnica | Il nodo dell'anteprima porta la classe `shiki-magic-move-container` (posizionamento e transizioni CSS); il replay usa la coda sequenziale per evitare sovrapposizioni. |
+| Anteprima tecnica | Il nodo dell'anteprima porta la classe `shiki-magic-move-container` (posizionamento e transizioni CSS); il replay usa la coda sequenziale per evitare sovrapposizioni. L'altezza del contenitore viene prenotata con un clone nascosto (`.preview-code-measure`) e ripristinata a fine animazione. |
 | Immagine ingrandita | Pulsante "Ingrandisci immagine" → `<dialog>` modale con la stessa immagine; chiusura con pulsante, backdrop o Esc. |
 | Indicatori slide | 📎 per allegati, 💬 per commento nella lista delle slide. |
 | Credenziali autore | `AUTHOR_EMAIL` e `AUTHOR_PASSWORD` in `.env` (gitignorato), caricati con `python-dotenv`; `.env.example` e README documentati. Nessuna password come argomento CLI. |
