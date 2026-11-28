@@ -159,3 +159,14 @@ def test_player_non_ha_replay_automatico():
     code = source.read_text(encoding="utf-8")
     assert "setInterval" not in code
     assert "setTimeout" not in code
+
+
+def test_player_prenota_altezza_del_codice_prima_dell_animazione():
+    root = Path(__file__).resolve().parents[1]
+    code = (root / "app" / "static" / "player.js").read_text(encoding="utf-8")
+    css = (root / "app" / "static" / "player.css").read_text(encoding="utf-8")
+
+    assert "player-code-measure" in code
+    assert ".player-code-measure {" in css
+    assert code.index("reserveCodeHeight(to)") < code.index("renderer.render(synced.to)")
+    assert 'codeEl.style.removeProperty("height")' in code

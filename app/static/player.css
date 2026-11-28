@@ -9,6 +9,13 @@
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .player-code.shiki-magic-move-container { white-space: pre-wrap; }
+.player-code-measure {
+  position: absolute;
+  left: -9999px;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: pre-wrap;
+}
 [data-theme="github-light"] .player-code { background: #fff; color: #24292f; }
 
 /* Stessi colori del delta dell'editor. */

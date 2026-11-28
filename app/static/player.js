@@ -8,6 +8,20 @@ const titleEl = document.getElementById("player-slide-title");
 const counterEl = document.getElementById("player-counter");
 const progressBar = document.getElementById("player-progress-bar");
 const codeEl = document.getElementById("player-code");
+
+// Durante l'animazione Magic Move i token sono posizionati in assoluto: il
+// contenitore non cresce da solo e il codice nuovo può finire fuori. Un clone
+// nascosto con lo stesso stile misura il testo di destinazione prima di partire.
+const codeMeasure = document.createElement("div");
+codeMeasure.className = "player-code player-code-measure";
+codeMeasure.setAttribute("aria-hidden", "true");
+codeEl.parentElement.append(codeMeasure);
+
+function reserveCodeHeight(snapshot) {
+  codeMeasure.style.width = `${codeEl.getBoundingClientRect().width}px`;
+  codeMeasure.textContent = snapshot?.code || "";
+  codeEl.style.height = `${codeMeasure.getBoundingClientRect().height}px`;
+}
 const commentEl = document.getElementById("player-comment");
 const prevButton = document.getElementById("player-prev");
 const nextButton = document.getElementById("player-next");
@@ -104,12 +118,17 @@ async function previewChange(from, to, animate) {
   if (!highlighter || !renderer || !to) return;
   const fromTokens = await keyedTokens(from || { code: "", language: "python" });
   const toTokens = await keyedTokens(to);
-  if (animate) {
-    const synced = coreApi.syncTokenKeys(fromTokens, toTokens);
-    renderer.replace(synced.from);
-    await renderer.render(synced.to);
-  } else {
-    renderer.replace(toTokens);
+  reserveCodeHeight(to);
+  try {
+    if (animate) {
+      const synced = coreApi.syncTokenKeys(fromTokens, toTokens);
+      renderer.replace(synced.from);
+      await renderer.render(synced.to);
+    } else {
+      renderer.replace(toTokens);
+    }
+  } finally {
+    codeEl.style.removeProperty("height");
   }
 }
 
