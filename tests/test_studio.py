@@ -110,6 +110,46 @@ def test_editor_usa_tutta_l_altezza_con_bootstrap():
     assert "overflow: visible;" in css  # mobile: una sola scrollbar di pagina
 
 
+def test_icone_usano_bootstrap_icon_font():
+    root = Path(__file__).resolve().parents[1]
+    base = (root / "app" / "templates" / "base.html").read_text(encoding="utf-8")
+    template = (root / "app" / "templates" / "studio" / "deck.html").read_text(
+        encoding="utf-8"
+    )
+    editor = (root / "app" / "static" / "editor.js").read_text(encoding="utf-8")
+
+    assert "bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" in base
+    assert 'class="bi bi-person"' in base
+
+    for cls in (
+        "bi-grip-vertical",
+        "bi-paperclip",
+        "bi-chat-left-text",
+        "bi-copy",
+        "bi-x-lg",
+        "bi-info-circle",
+    ):
+        assert cls in template, cls
+    assert "function biIcon(name)" in editor
+    for name in (
+        "grip-vertical",
+        "paperclip",
+        "chat-left-text",
+        "copy",
+        "x-lg",
+        "file-earmark-text",
+    ):
+        assert f'biIcon("{name}")' in editor, name
+    assert (
+        'const iconName = display === "image" ? "image" '
+        ': display === "audio" ? "music-note-beamed" : "file-earmark-text";'
+    ) in editor
+
+    for glyph in ("📎", "💬", "⧉", "✕", "ⓘ", "⋮⋮", "🖼", "🎵", "📄"):
+        assert glyph not in template, glyph
+        assert glyph not in editor, glyph
+
+
 def test_tema_ui_bootswatch_con_selettore_persistente():
     root = Path(__file__).resolve().parents[1]
     base = (root / "app" / "templates" / "base.html").read_text(encoding="utf-8")

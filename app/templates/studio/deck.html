@@ -46,17 +46,17 @@
           {% set has_assets = slide.assets|length > 0 %}
           {% set has_comment = slide.comment|trim != '' %}
           <li class="slide-item d-flex align-items-center gap-1 mb-1 p-1 rounded border" data-slide-id="{{ slide.id }}" data-position="{{ slide.position }}">
-            <span class="slide-handle text-secondary" aria-hidden="true">⋮⋮</span>
+            <span class="slide-handle text-secondary" aria-hidden="true"><i class="bi bi-grip-vertical"></i></span>
             <button type="button" class="slide-select btn btn-sm btn-link text-start flex-grow-1 min-w-0 p-1" data-slide-id="{{ slide.id }}">
               <span class="slide-number">{{ slide.position }}</span>
               <span class="slide-name text-truncate">{{ slide.title or 'Senza titolo' }}</span>
               <span class="slide-badges">
-                {% if has_assets %}<span class="badge badge-attach text-bg-secondary" role="img" title="Allegati" aria-label="Allegati">📎</span>{% endif %}
-                {% if has_comment %}<span class="badge badge-comment text-bg-secondary" role="img" title="Commento" aria-label="Commento">💬</span>{% endif %}
+                {% if has_assets %}<span class="badge badge-attach text-bg-secondary" role="img" title="Allegati" aria-label="Allegati"><i class="bi bi-paperclip" aria-hidden="true"></i></span>{% endif %}
+                {% if has_comment %}<span class="badge badge-comment text-bg-secondary" role="img" title="Commento" aria-label="Commento"><i class="bi bi-chat-left-text" aria-hidden="true"></i></span>{% endif %}
               </span>
             </button>
-            <button type="button" class="slide-duplicate btn btn-sm btn-outline-secondary border-0 p-1" data-slide-id="{{ slide.id }}" title="Duplica slide" aria-label="Duplica slide">⧉</button>
-            <button type="button" class="slide-delete btn btn-sm btn-outline-danger border-0 p-1" data-slide-id="{{ slide.id }}" title="Elimina slide" aria-label="Elimina slide">✕</button>
+            <button type="button" class="slide-duplicate btn btn-sm btn-outline-secondary border-0 p-1" data-slide-id="{{ slide.id }}" title="Duplica slide" aria-label="Duplica slide"><i class="bi bi-copy" aria-hidden="true"></i></button>
+            <button type="button" class="slide-delete btn btn-sm btn-outline-danger border-0 p-1" data-slide-id="{{ slide.id }}" title="Elimina slide" aria-label="Elimina slide"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
           </li>
         {% endfor %}
       </ol>
@@ -74,7 +74,7 @@
         <label class="form-label small mb-0" for="slide-language-field">Linguaggio</label>
         <select id="slide-language-field" class="form-select form-select-sm" style="width: 9rem"></select>
         <div class="d-flex align-items-center gap-1">
-          <button type="button" class="save-info btn btn-sm btn-link" title="Il codice viene salvato automaticamente. Codice e linguaggio sono salvati come testo semplice." aria-label="Informazioni sul salvataggio">ⓘ</button>
+          <button type="button" class="save-info btn btn-sm btn-link" title="Il codice viene salvato automaticamente. Codice e linguaggio sono salvati come testo semplice." aria-label="Informazioni sul salvataggio"><i class="bi bi-info-circle" aria-hidden="true"></i></button>
         </div>
       </div>
       <div id="code-editor" class="code-editor flex-grow-1 min-h-0 overflow-auto" aria-label="Codice della slide"></div>
@@ -127,7 +127,7 @@
 </div>
 
 <dialog id="image-modal" class="image-modal" aria-label="Immagine ingrandita">
-  <button type="button" id="image-modal-close" class="image-modal-close btn btn-sm btn-light" aria-label="Chiudi immagine">✕</button>
+  <button type="button" id="image-modal-close" class="image-modal-close btn btn-sm btn-light" aria-label="Chiudi immagine"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
   <img id="image-modal-img" alt="Immagine della slide ingrandita">
 </dialog>
 

@@ -18,6 +18,7 @@ def test_home_descrive_il_prodotto_senza_call_to_registrazione(client):
 
     html = page.get_data(as_text=True)
     main = html.split("<main", 1)[1]
+    assert "bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" in html
     for text in (
         "Slide di codice che si trasformano",
         "Code Slides trasforma",
@@ -50,6 +51,12 @@ def test_home_descrive_il_prodotto_senza_call_to_registrazione(client):
         assert removed not in main
 
     assert 'href="/play/"' in main
+    for name in (
+        "bi-file-earmark-text home-step-icon",
+        "bi-play-circle-fill home-step-icon",
+        "bi-link-45deg home-step-icon",
+    ):
+        assert f'class="bi {name}"' in main, name
 
     root = Path(__file__).resolve().parents[1]
     css = (root / "app" / "static" / "app.css").read_text(encoding="utf-8")
@@ -155,6 +162,8 @@ def test_player_ha_capitoli_filtrabili_e_pannello_agganciabile(client, deck_of_a
         'id="chapters-backdrop"',
         'id="chapters-panel"',
         'id="chapters-pin"',
+        '<i class="bi bi-pin" aria-hidden="true"></i>',
+        '<i class="bi bi-x-lg" aria-hidden="true"></i>',
         'id="chapters-filter"',
         'aria-label="Cerca un capitolo"',
         'id="chapters-list"',
@@ -171,6 +180,11 @@ def test_player_ha_capitoli_filtrabili_e_pannello_agganciabile(client, deck_of_a
     assert "showSlide(Number(link.dataset.index), false)" in code
     assert 'setAttribute("aria-current", "true")' in code
     assert 'event.key === "Escape"' in code
+    assert (
+        'chaptersPinIcon.className = pinned ? "bi bi-pin-angle-fill" : "bi bi-pin";'
+    ) in code
+    for glyph in ("📌", "📍", "📄"):
+        assert glyph not in code, glyph
     assert ".chapters-panel {" in css
     assert ".chapters-tab {" in css
     assert "body.chapters-pinned .player" in css

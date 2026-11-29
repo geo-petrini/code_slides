@@ -330,6 +330,10 @@ function escapeHtml(value) {
   }[char]));
 }
 
+function biIcon(name) {
+  return `<i class="bi bi-${name}" aria-hidden="true"></i>`;
+}
+
 function renderList() {
   listEl.innerHTML = slides
     .map(
@@ -337,13 +341,13 @@ function renderList() {
         const hasAssets = (slide.assets || []).length > 0;
         const hasComment = !!(slide.comment || "").trim();
         const badges = [
-          hasAssets ? '<span class="badge badge-attach text-bg-secondary" role="img" title="Allegati" aria-label="Allegati">📎</span>' : "",
-          hasComment ? '<span class="badge badge-comment text-bg-secondary" role="img" title="Commento" aria-label="Commento">💬</span>' : "",
+          hasAssets ? `<span class="badge badge-attach text-bg-secondary" role="img" title="Allegati" aria-label="Allegati">${biIcon("paperclip")}</span>` : "",
+          hasComment ? `<span class="badge badge-comment text-bg-secondary" role="img" title="Commento" aria-label="Commento">${biIcon("chat-left-text")}</span>` : "",
         ].join("");
         return `
         <li class="slide-item${slide.id === activeId ? " is-active" : ""}"
             data-slide-id="${slide.id}" data-position="${slide.position}">
-          <span class="slide-handle text-secondary" aria-hidden="true">⋮⋮</span>
+          <span class="slide-handle text-secondary" aria-hidden="true">${biIcon("grip-vertical")}</span>
           <button type="button" class="slide-select btn btn-sm btn-link text-start flex-grow-1 min-w-0 p-1"
                   data-slide-id="${slide.id}">
             <span class="slide-number">${slide.position}</span>
@@ -352,10 +356,10 @@ function renderList() {
           </button>
           <button type="button" class="slide-duplicate btn btn-sm btn-outline-secondary border-0 p-1"
                   data-slide-id="${slide.id}"
-                  title="Duplica slide" aria-label="Duplica slide">⧉</button>
+                  title="Duplica slide" aria-label="Duplica slide">${biIcon("copy")}</button>
           <button type="button" class="slide-delete btn btn-sm btn-outline-danger border-0 p-1"
                   data-slide-id="${slide.id}"
-                  title="Elimina slide" aria-label="Elimina slide">✕</button>
+                  title="Elimina slide" aria-label="Elimina slide">${biIcon("x-lg")}</button>
         </li>`;
       },
     )
@@ -387,18 +391,18 @@ function renderAttachments() {
   assetList.innerHTML = assets
     .map((asset) => {
       const display = assetDisplay(asset);
-      const icon = display === "image" ? "🖼" : display === "audio" ? "🎵" : "📄";
+      const iconName = display === "image" ? "image" : display === "audio" ? "music-note-beamed" : "file-earmark-text";
       const thumb = display === "image"
         ? `<img class="asset-thumb" src="${escapeHtml(asset.url)}" alt="">`
         : "";
       return `
         <li class="asset-item" data-asset-id="${asset.id}">
-          <span class="asset-handle" aria-hidden="true">⋮⋮</span>
+          <span class="asset-handle" aria-hidden="true">${biIcon("grip-vertical")}</span>
           ${thumb}
-          <span class="asset-name" title="${escapeHtml(asset.original_name)}">${icon} ${escapeHtml(asset.original_name)}</span>
+          <span class="asset-name" title="${escapeHtml(asset.original_name)}">${biIcon(iconName)} ${escapeHtml(asset.original_name)}</span>
           <button type="button" class="asset-remove btn btn-sm btn-outline-danger border-0 p-1"
                   data-asset-id="${asset.id}"
-                  title="Rimuovi allegato" aria-label="Rimuovi ${escapeHtml(asset.original_name)}">✕</button>
+                  title="Rimuovi allegato" aria-label="Rimuovi ${escapeHtml(asset.original_name)}">${biIcon("x-lg")}</button>
         </li>`;
     })
     .join("");
@@ -430,7 +434,7 @@ function renderAttachments() {
       }
       return `
         <div class="asset-file">
-          <a href="${url}" download="${name}">📄 ${name}</a>
+          <a href="${url}" download="${name}">${biIcon("file-earmark-text")} ${name}</a>
         </div>`;
     })
     .join("");

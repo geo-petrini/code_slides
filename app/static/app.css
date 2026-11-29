@@ -25,3 +25,6 @@
 }
 .home-code .home-add { color: #75d97f; }
 .home-code .home-remove { color: #ff8a8a; text-decoration: line-through; }
+
+/* Icone del flusso "Come funziona": stessa dimensione degli SVG precedenti. */
+.home-step-icon { font-size: 1.375rem; }

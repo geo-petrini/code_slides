@@ -44,6 +44,7 @@ const chaptersList = document.getElementById("chapters-list");
 const chaptersFilter = document.getElementById("chapters-filter");
 const chaptersEmpty = document.getElementById("chapters-empty");
 const chaptersPin = document.getElementById("chapters-pin");
+const chaptersPinIcon = chaptersPin.querySelector("i");
 const chaptersClose = document.getElementById("chapters-close");
 const chaptersBackdrop = document.getElementById("chapters-backdrop");
 
@@ -132,7 +133,7 @@ function applyChapterState() {
   chaptersPin.setAttribute("aria-pressed", String(pinned));
   chaptersPin.setAttribute("aria-label", pinned ? "Sgancia il pannello" : "Aggancia il pannello");
   chaptersPin.title = pinned ? "Sgancia il pannello" : "Aggancia il pannello";
-  chaptersPin.textContent = pinned ? "📌" : "📍";
+  chaptersPinIcon.className = pinned ? "bi bi-pin-angle-fill" : "bi bi-pin";
 }
 
 function saveChapterState() {
@@ -307,7 +308,7 @@ function renderAttachments(slide) {
       }
       return `
         <div class="asset-file">
-          <a href="${url}" download="${name}">📄 ${name}</a>
+          <a href="${url}" download="${name}"><i class="bi bi-file-earmark-text" aria-hidden="true"></i> ${name}</a>
         </div>`;
     })
     .join("");
