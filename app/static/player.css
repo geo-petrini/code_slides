@@ -76,7 +76,7 @@ body.chapters-pinned .player { padding-left: var(--chapters-width); }
 .chapters-tab {
   position: fixed;
   left: 0;
-  top: 50px;
+  top: 50%;
   transform: translateY(-50%);
   z-index: 1050;
   display: flex;
