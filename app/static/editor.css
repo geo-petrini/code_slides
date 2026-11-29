@@ -58,7 +58,7 @@ body.is-resizing { user-select: none; }
 .code-editor .cm-scroller { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 .preview-code {
   flex: 1 1 auto;
-  min-height: 8rem;
+  min-height: 0;
   overflow: auto;
   padding: .7rem;
   background: #0d1117;
@@ -87,7 +87,14 @@ body.is-resizing { user-select: none; }
 [data-theme="github-light"] .preview-code .shiki-magic-move-enter-active { color: #1a7f37 !important; }
 [data-theme="github-light"] .preview-code .shiki-magic-move-leave-active { color: #cf222e !important; }
 
-.preview-pane .comment-preview { flex: 0 1 auto; max-height: 35%; }
+/* Il commento non deve comprimersi sotto il codice lungo: mantiene almeno
+   l'altezza dell'editor e scorre in autonomia quando supera il 35% del pannello. */
+.preview-pane .comment-preview {
+  flex: 0 0 auto;
+  min-height: var(--comment-height, 8rem);
+  max-height: 35%;
+  overflow: auto;
+}
 .preview-assets { flex: 0 1 auto; max-height: 45%; }
 .comment-preview :is(h1, h2, h3, p, ul, ol, blockquote, pre) { margin: .35rem 0; }
 .comment-preview code { background: var(--bs-tertiary-bg); padding: .05rem .25rem; border-radius: .2rem; }
