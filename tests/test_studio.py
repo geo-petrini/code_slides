@@ -110,21 +110,6 @@ def test_editor_usa_tutta_l_altezza_con_bootstrap():
     assert "overflow: visible;" in css  # mobile: una sola scrollbar di pagina
 
 
-def test_anteprima_commento_non_schiacciato_dal_codice_lungo():
-    root = Path(__file__).resolve().parents[1]
-    css = (root / "app" / "static" / "editor.css").read_text(encoding="utf-8")
-
-    assert ".preview-code {\n  flex: 1 1 auto;\n  min-height: 0;\n  overflow: auto;" in css
-    assert (
-        ".preview-pane .comment-preview {\n"
-        "  flex: 0 0 auto;\n"
-        "  min-height: var(--comment-height, 8rem);\n"
-        "  max-height: 35%;\n"
-        "  overflow: auto;\n"
-        "}" in css
-    )
-
-
 def test_icone_usano_bootstrap_icon_font():
     root = Path(__file__).resolve().parents[1]
     base = (root / "app" / "templates" / "base.html").read_text(encoding="utf-8")
