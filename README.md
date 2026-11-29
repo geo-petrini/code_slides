@@ -91,9 +91,9 @@ L'editor occupa sempre tutta l'altezza disponibile: lista slide, codice e
 anteprima hanno ciascuno la propria scrollbar, senza scroll della pagina. Sotto
 1000px di viewport i pannelli si impilano, gli allegati passano sotto il
 commento, i separatori orizzontali spariscono e torna la scrollbar di pagina.
-Il selettore "Tema UI" nella navbar sceglie tra Bootstrap chiaro, Slate, Solar e
-Darkly (Bootswatch 5.3.3 da CDN con integrità verificata); la preferenza resta
-nel browser ed è indipendente dal tema del codice del deck.
+Il selettore "Tema UI" nella navbar sceglie tra Bootstrap chiaro, Slate e Solar
+(Bootswatch 5.3.3 da CDN con integrità verificata); la preferenza resta nel
+browser ed è indipendente dal tema del codice del deck.
 
 Gli allegati sono serviti da `/studio/assets/<id>` solo all'autore proprietario:
 ogni upload aggiunge un allegato (fino a `MAX_ATTACHMENTS_PER_SLIDE`) a una lista

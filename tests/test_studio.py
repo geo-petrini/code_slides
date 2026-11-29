@@ -154,12 +154,15 @@ def test_tema_ui_bootswatch_con_selettore_persistente():
     root = Path(__file__).resolve().parents[1]
     base = (root / "app" / "templates" / "base.html").read_text(encoding="utf-8")
 
-    for theme in ("slate", "solar", "darkly"):
+    for theme in ("slate", "solar"):
         assert f'bootswatch@5.3.3/dist/{theme}/bootstrap.min.css' in base
         assert f'data-ui-theme="{theme}"' in base
     assert 'id="ui-theme-select"' in base
-    for value in ("default", "slate", "solar", "darkly"):
+    for value in ("default", "slate", "solar"):
         assert f'<option value="{value}">' in base
+    assert 'const valid = ["default", "slate", "solar"];' in base
+    assert "if (theme && !valid.includes(theme)) write(selected);" in base
+    assert "darkly" not in base
     assert 'localStorage.getItem("code-slides-ui-theme")' in base
     assert 'link.disabled = link.dataset.uiTheme !== selected' in base
 
