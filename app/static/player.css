@@ -69,6 +69,80 @@
 .image-modal img { display: block; max-width: 90vw; max-height: 84vh; object-fit: contain; }
 .image-modal-close { position: absolute; top: .4rem; right: .4rem; }
 
+/* Capitoli: pannello flottante, agganciabile a sinistra del codice. */
+.player { --chapters-width: 18rem; }
+body.chapters-pinned .player { padding-left: var(--chapters-width); }
+
+.chapters-tab {
+  position: fixed;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1050;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .35rem;
+  padding: .75rem .35rem;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  border: 1px solid var(--bs-border-color);
+  border-left: 0;
+  border-radius: 0 .5rem .5rem 0;
+  box-shadow: .25rem 0 .75rem rgba(0, 0, 0, .2);
+}
+.chapters-tab > span:first-child { writing-mode: vertical-rl; }
+.chapters-tab-chevron { font-size: 1.1rem; line-height: 1; }
+body.chapters-open .chapters-tab { left: var(--chapters-width); }
+
+.chapters-panel {
+  position: fixed;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1045;
+  width: var(--chapters-width);
+  height: min(78vh, 42rem);
+  display: flex;
+  flex-direction: column;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  border: 1px solid var(--bs-border-color);
+  border-left: 0;
+  border-radius: 0 .5rem .5rem 0;
+  box-shadow: .5rem 0 1.5rem rgba(0, 0, 0, .3);
+}
+.chapters-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1040;
+  background: rgba(0, 0, 0, .4);
+}
+#chapters-panel[hidden], #chapters-backdrop[hidden] { display: none !important; }
+
+.chapter-link {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  width: 100%;
+  padding: .35rem .5rem;
+  border: 1px solid transparent;
+  border-radius: .3rem;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+.chapter-link:hover { background: var(--bs-secondary-bg); }
+.chapter-link.active {
+  background: var(--bs-primary-bg-subtle, var(--bs-secondary-bg));
+  border-color: var(--bs-primary-border-subtle, var(--bs-border-color));
+  color: var(--bs-primary-text-emphasis, var(--bs-body-color));
+}
+.chapter-number { min-width: 1.6rem; color: var(--bs-secondary-color); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.chapter-title { min-width: 0; flex: 1 1 auto; }
+
 @media (max-width: 40rem) {
+  .player { --chapters-width: min(85vw, 18rem); }
+  body.chapters-pinned .player { padding-left: 0; }
   .player-code { min-height: 12rem; padding: .6rem; }
 }

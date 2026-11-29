@@ -38,7 +38,18 @@ const assetsEl = document.getElementById("player-assets");
 const imageModal = document.getElementById("image-modal");
 const imageModalImg = document.getElementById("image-modal-img");
 const imageModalClose = document.getElementById("image-modal-close");
+const chaptersTab = document.getElementById("chapters-tab");
+const chaptersPanel = document.getElementById("chapters-panel");
+const chaptersList = document.getElementById("chapters-list");
+const chaptersFilter = document.getElementById("chapters-filter");
+const chaptersEmpty = document.getElementById("chapters-empty");
+const chaptersPin = document.getElementById("chapters-pin");
+const chaptersClose = document.getElementById("chapters-close");
+const chaptersBackdrop = document.getElementById("chapters-backdrop");
 
+const chaptersStorageKey = "code-slides-chapters";
+let chaptersOpen = false;
+let chaptersPinned = false;
 let currentIndex = -1;
 let bundledLanguages = null;
 let coreApi = null;
@@ -52,6 +63,105 @@ document.body.dataset.theme = deckTheme;
 
 function currentSlide() {
   return slides[currentIndex] || null;
+}
+
+function chapterTitle(slide, index) {
+  return (slide.title || "").trim() || `Senza titolo ${index + 1}`;
+}
+
+function renderChapters() {
+  const query = chaptersFilter.value.trim().toLocaleLowerCase();
+  chaptersList.replaceChildren();
+  let visible = 0;
+
+  slides.forEach((slide, index) => {
+    const label = chapterTitle(slide, index);
+    if (query && !`${index + 1} ${label}`.toLocaleLowerCase().includes(query)) return;
+    visible += 1;
+
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "chapter-link w-100";
+    button.dataset.index = String(index);
+
+    const number = document.createElement("span");
+    number.className = "chapter-number";
+    number.textContent = String(index + 1).padStart(2, "0");
+    const title = document.createElement("span");
+    title.className = "chapter-title text-truncate";
+    title.textContent = label;
+
+    button.append(number, title);
+    item.append(button);
+    chaptersList.append(item);
+  });
+
+  chaptersEmpty.hidden = visible > 0;
+  highlightChapter(currentIndex);
+}
+
+function highlightChapter(index) {
+  let active = null;
+  chaptersList.querySelectorAll(".chapter-link").forEach((link) => {
+    const isActive = Number(link.dataset.index) === index;
+    link.classList.toggle("active", isActive);
+    if (isActive) {
+      link.setAttribute("aria-current", "true");
+      active = link;
+    } else {
+      link.removeAttribute("aria-current");
+    }
+  });
+  if (chaptersOpen && active) active.scrollIntoView({ block: "nearest" });
+}
+
+function pinEffective() {
+  return chaptersPinned && window.matchMedia("(min-width: 40.0625rem)").matches;
+}
+
+function applyChapterState() {
+  const pinned = chaptersOpen && pinEffective();
+  document.body.classList.toggle("chapters-open", chaptersOpen);
+  document.body.classList.toggle("chapters-pinned", pinned);
+  chaptersPanel.hidden = !chaptersOpen;
+  chaptersBackdrop.hidden = !chaptersOpen || pinned;
+  chaptersTab.setAttribute("aria-expanded", String(chaptersOpen));
+  chaptersTab.setAttribute("aria-label", chaptersOpen ? "Nascondi capitoli" : "Mostra capitoli");
+  chaptersTab.querySelector(".chapters-tab-chevron").textContent = chaptersOpen ? "‹" : "›";
+  chaptersPin.setAttribute("aria-pressed", String(pinned));
+  chaptersPin.setAttribute("aria-label", pinned ? "Sgancia il pannello" : "Aggancia il pannello");
+  chaptersPin.title = pinned ? "Sgancia il pannello" : "Aggancia il pannello";
+  chaptersPin.textContent = pinned ? "📌" : "📍";
+}
+
+function saveChapterState() {
+  try {
+    localStorage.setItem(
+      chaptersStorageKey,
+      JSON.stringify({ open: chaptersOpen, pinned: chaptersPinned }),
+    );
+  } catch (error) {
+    // Navigazione privata o storage pieno: il pannello funziona lo stesso.
+  }
+}
+
+function loadChapterState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(chaptersStorageKey) || "{}");
+    chaptersOpen = Boolean(saved.open);
+    chaptersPinned = Boolean(saved.pinned);
+  } catch (error) {
+    chaptersOpen = false;
+    chaptersPinned = false;
+  }
+}
+
+function setChaptersOpen(open) {
+  chaptersOpen = open;
+  applyChapterState();
+  saveChapterState();
+  highlightChapter(currentIndex);
 }
 
 function slideSnapshot(slide) {
@@ -225,6 +335,7 @@ function showSlide(index, animate = true) {
   prevButton.disabled = index === 0;
   nextButton.disabled = index === slides.length - 1;
   copyStatus.textContent = "";
+  highlightChapter(index);
 
   renderComment(slide.comment || "");
   renderAttachments(slide);
@@ -268,7 +379,29 @@ slideSlider.addEventListener("input", (event) => {
   showSlide(target, false);
 });
 
+chaptersTab.addEventListener("click", () => setChaptersOpen(!chaptersOpen));
+chaptersClose.addEventListener("click", () => setChaptersOpen(false));
+chaptersBackdrop.addEventListener("click", () => setChaptersOpen(false));
+chaptersPin.addEventListener("click", () => {
+  chaptersPinned = !chaptersPinned;
+  applyChapterState();
+  saveChapterState();
+});
+chaptersFilter.addEventListener("input", renderChapters);
+chaptersList.addEventListener("click", (event) => {
+  const link = event.target.closest(".chapter-link");
+  if (!link) return;
+  showSlide(Number(link.dataset.index), false);
+  if (!pinEffective()) setChaptersOpen(false);
+});
+
 document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && chaptersOpen) {
+    setChaptersOpen(false);
+    return;
+  }
+  // Nel campo di ricerca le frecce servono a muovere il cursore.
+  if (event.target === chaptersFilter) return;
   // Sullo slider le frecce muovono il range nativo, un passo alla volta:
   // gestirle anche qui causerebbe un doppio salto.
   if (event.target === slideSlider) return;
@@ -303,6 +436,14 @@ imageModalClose.addEventListener("click", () => imageModal.close());
 imageModal.addEventListener("click", (event) => {
   if (event.target === imageModal) imageModal.close();
 });
+
+loadChapterState();
+renderChapters();
+if (slides.length === 0) {
+  chaptersOpen = false;
+  chaptersTab.disabled = true;
+}
+applyChapterState();
 
 if (slides.length === 0) {
   codeEl.textContent = "Questo deck non contiene slide.";

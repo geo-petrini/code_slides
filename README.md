@@ -203,7 +203,7 @@ app/
   static/
     editor.js      # CodeMirror, Magic Move, Markdown, upload, autosave
     editor.css     # layout editor, temi e anteprima
-    player.js      # Magic Move + slider e tasti di navigazione, copia e asset
+    player.js      # Magic Move + slider, capitoli e tasti, copia e asset
     player.css     # gallery, player, temi e delta animato
 tests/
 instance/          # DB SQLite e upload (fuori da git)

@@ -144,6 +144,38 @@ def test_player_senza_slide_disabilita_lo_slider(client, deck_of_a):
     assert "disabled" in slider.group(0)
 
 
+def test_player_ha_capitoli_filtrabili_e_pannello_agganciabile(client, deck_of_a):
+    publish(deck_of_a)
+
+    html = client.get("/play/deck-di-a").get_data(as_text=True)
+    for marker in (
+        'id="chapters-tab"',
+        'aria-controls="chapters-panel"',
+        'aria-expanded="false"',
+        'id="chapters-backdrop"',
+        'id="chapters-panel"',
+        'id="chapters-pin"',
+        'id="chapters-filter"',
+        'aria-label="Cerca un capitolo"',
+        'id="chapters-list"',
+    ):
+        assert marker in html
+
+    root = Path(__file__).resolve().parents[1]
+    code = (root / "app" / "static" / "player.js").read_text(encoding="utf-8")
+    css = (root / "app" / "static" / "player.css").read_text(encoding="utf-8")
+    assert 'chaptersStorageKey = "code-slides-chapters"' in code
+    assert "function renderChapters()" in code
+    assert "chaptersFilter.addEventListener(\"input\", renderChapters)" in code
+    assert 'chaptersList.addEventListener("click"' in code
+    assert "showSlide(Number(link.dataset.index), false)" in code
+    assert 'setAttribute("aria-current", "true")' in code
+    assert 'event.key === "Escape"' in code
+    assert ".chapters-panel {" in css
+    assert ".chapters-tab {" in css
+    assert "body.chapters-pinned .player" in css
+
+
 def test_player_bozza_e_404_per_visitatori_e_altri_autori(
     client, deck_of_a, author_b
 ):
