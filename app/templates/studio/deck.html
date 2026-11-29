@@ -107,14 +107,14 @@
          aria-orientation="vertical" aria-label="Ridimensiona anteprima"
          tabindex="0" title="Trascina per ridimensionare"></div>
 
-    <aside class="preview-pane d-flex flex-column border rounded overflow-hidden" aria-label="Anteprima animata">
+    <aside class="preview-pane d-flex flex-column border rounded overflow-y-auto" aria-label="Anteprima animata">
       <div class="pane-header d-flex justify-content-between align-items-center gap-2 border-bottom p-2">
         <h2 class="h6 mb-0">Anteprima</h2>
         <label class="form-check-label small mb-0"><input type="checkbox" id="preview-loop" class="form-check-input" checked> Loop</label>
       </div>
       <div id="preview-code" class="preview-code shiki-magic-move-container" aria-label="Codice animato"></div>
-      <div id="comment-preview" class="comment-preview small p-2 border-top overflow-auto" aria-label="Anteprima del commento"></div>
-      <div id="preview-assets" class="preview-assets overflow-auto" aria-label="Allegati della slide"></div>
+      <div id="comment-preview" class="comment-preview small p-2 border-top" aria-label="Anteprima del commento"></div>
+      <div id="preview-assets" class="preview-assets" aria-label="Allegati della slide"></div>
       <div class="theme-control d-flex align-items-center gap-2 border-top p-2">
         <label class="form-label small mb-0" for="deck-theme-field">Tema</label>
         <select id="deck-theme-field" class="form-select form-select-sm">

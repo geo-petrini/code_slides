@@ -49,7 +49,7 @@
 body.is-resizing { user-select: none; }
 
 .thumbnails { width: var(--thumb-width); flex: 0 0 auto; }
-.preview-pane { width: var(--preview-width); flex: 0 0 auto; }
+.preview-pane { width: var(--preview-width); flex: 0 0 auto; overflow-x: hidden; }
 .slide-attachments { width: var(--assets-width); flex: 0 0 auto; }
 .details-row { height: var(--comment-height); flex: 0 0 auto; }
 
@@ -57,9 +57,9 @@ body.is-resizing { user-select: none; }
 .code-editor .cm-editor { height: 100%; min-height: 100%; font-size: .9rem; }
 .code-editor .cm-scroller { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 .preview-code {
-  flex: 1 1 auto;
-  min-height: 8rem;
-  overflow: auto;
+  flex: 0 0 auto;
+  min-height: 0;
+  overflow: visible;
   padding: .7rem;
   background: #0d1117;
   color: #c9d1d9;
@@ -87,8 +87,20 @@ body.is-resizing { user-select: none; }
 [data-theme="github-light"] .preview-code .shiki-magic-move-enter-active { color: #1a7f37 !important; }
 [data-theme="github-light"] .preview-code .shiki-magic-move-leave-active { color: #cf222e !important; }
 
-.preview-pane .comment-preview { flex: 0 1 auto; max-height: 35%; }
-.preview-assets { flex: 0 1 auto; max-height: 45%; }
+/* L'anteprima scorre come un unico blocco, come il player pubblico:
+   codice, commento e allegati non hanno scrollbar proprie. */
+.preview-pane .comment-preview { flex: 0 0 auto; }
+.preview-assets { flex: 0 0 auto; }
+
+/* Header e selettore tema restano visibili durante lo scorrimento. */
+.preview-pane > :is(.pane-header, .theme-control) {
+  position: sticky;
+  z-index: 2;
+  flex: 0 0 auto;
+  background: var(--bs-body-bg);
+}
+.preview-pane > .pane-header { top: 0; }
+.preview-pane > .theme-control { bottom: 0; }
 .comment-preview :is(h1, h2, h3, p, ul, ol, blockquote, pre) { margin: .35rem 0; }
 .comment-preview code { background: var(--bs-tertiary-bg); padding: .05rem .25rem; border-radius: .2rem; }
 .comment-preview pre code { display: block; padding: .5rem; overflow-x: auto; }
@@ -156,6 +168,8 @@ body.is-resizing { user-select: none; }
   .editor-page { height: auto; min-height: 100vh; overflow: visible; }
   .editor-row { flex-direction: column; }
   .thumbnails, .preview-pane, .slide-attachments { width: auto; flex: 1 1 auto; }
+  .preview-pane { overflow: visible !important; }
+  .preview-pane > :is(.pane-header, .theme-control) { position: static; }
   .editor .splitter-x { display: none; }
   .details-row { height: auto; flex-direction: column; }
   .slide-comments { height: 13rem; flex: 0 0 auto; }

@@ -110,6 +110,32 @@ def test_editor_usa_tutta_l_altezza_con_bootstrap():
     assert "overflow: visible;" in css  # mobile: una sola scrollbar di pagina
 
 
+def test_anteprima_usa_un_unico_scroll():
+    root = Path(__file__).resolve().parents[1]
+    css = (root / "app" / "static" / "editor.css").read_text(encoding="utf-8")
+    template = (root / "app" / "templates" / "studio" / "deck.html").read_text(
+        encoding="utf-8"
+    )
+
+    assert 'class="preview-pane d-flex flex-column border rounded overflow-y-auto"' in template
+    assert 'class="comment-preview small p-2 border-top"' in template
+    assert 'class="preview-assets"' in template
+    assert "comment-preview small p-2 border-top overflow-auto" not in template
+    assert "preview-assets overflow-auto" not in template
+
+    assert ".preview-pane { width: var(--preview-width); flex: 0 0 auto; overflow-x: hidden; }" in css
+    assert ".preview-code {\n  flex: 0 0 auto;\n  min-height: 0;\n  overflow: visible;" in css
+    assert ".preview-pane .comment-preview { flex: 0 0 auto; }" in css
+    assert ".preview-assets { flex: 0 0 auto; }" in css
+    assert ".preview-pane > :is(.pane-header, .theme-control) {" in css
+    assert ".preview-pane > .pane-header { top: 0; }" in css
+    assert ".preview-pane > .theme-control { bottom: 0; }" in css
+    assert "max-height: 35%" not in css
+    assert "max-height: 45%" not in css
+    assert ".preview-pane { overflow: visible !important; }" in css
+    assert ".preview-pane > :is(.pane-header, .theme-control) { position: static; }" in css
+
+
 def test_icone_usano_bootstrap_icon_font():
     root = Path(__file__).resolve().parents[1]
     base = (root / "app" / "templates" / "base.html").read_text(encoding="utf-8")
