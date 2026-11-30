@@ -193,6 +193,7 @@ function renderComment(raw) {
     ALLOWED_TAGS: [
       "p", "br", "strong", "em", "del", "code", "pre",
       "ul", "ol", "li", "blockquote", "h1", "h2", "h3",
+      "table", "thead", "tbody", "tr", "th", "td",
     ],
     ALLOWED_ATTR: [],
   });

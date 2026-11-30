@@ -136,6 +136,19 @@ def test_anteprima_usa_un_unico_scroll():
     assert ".preview-pane > :is(.pane-header, .theme-control) { position: static; }" in css
 
 
+def test_commenti_markdown_renderizzano_tabelle():
+    root = Path(__file__).resolve().parents[1]
+    css = (root / "app" / "static" / "app.css").read_text(encoding="utf-8")
+
+    for filename in ("editor.js", "player.js"):
+        js = (root / "app" / "static" / filename).read_text(encoding="utf-8")
+        assert '"table", "thead", "tbody", "tr", "th", "td",' in js, filename
+
+    assert ".comment-preview table {" in css
+    assert ".comment-preview :is(th, td) {" in css
+    assert ".comment-preview th { background: var(--bs-tertiary-bg); font-weight: 600; }" in css
+
+
 def test_icone_usano_bootstrap_icon_font():
     root = Path(__file__).resolve().parents[1]
     base = (root / "app" / "templates" / "base.html").read_text(encoding="utf-8")
