@@ -1,4 +1,5 @@
 import re
+from datetime import datetime
 from pathlib import Path
 
 from app.extensions import db
@@ -74,6 +75,123 @@ def test_gallery_mostra_solo_deck_pubblicati(client, deck_of_a, deck_of_b):
     assert b'href="/play/deck-di-a"' in page.data
     assert b"Deck di B" not in page.data
     assert b"deck-di-b" not in page.data
+
+
+def test_gallery_ricerca_per_titolo_autore_e_data(
+    client, deck_of_a, deck_of_b, author_b
+):
+    publish(deck_of_a)
+    publish(deck_of_b)
+    author_b.display_name = "Bruno Bianchi"
+    deck_of_a.created_at = datetime(2026, 1, 2, 10, 0)
+    deck_of_b.created_at = datetime(2026, 2, 3, 10, 0)
+    db.session.commit()
+
+    # Per titolo
+    page = client.get("/play/?q=Deck")
+    html = page.get_data(as_text=True)
+    assert page.status_code == 200
+    assert "Deck di A" in html and "Deck di B" in html
+
+    page = client.get("/play/?q=Deck+di+B")
+    html = page.get_data(as_text=True)
+    assert "Deck di B" in html
+    assert "Deck di A" not in html
+
+    # Per autore (display_name ed email)
+    page = client.get("/play/?q=Bruno")
+    html = page.get_data(as_text=True)
+    assert "Deck di B" in html
+    assert "Deck di A" not in html
+
+    page = client.get("/play/?q=a@example.com")
+    html = page.get_data(as_text=True)
+    assert "Deck di A" in html
+    assert "Deck di B" not in html
+
+    # Per data di creazione (gg/mm/aaaa)
+    page = client.get("/play/?q=03/02/2026")
+    html = page.get_data(as_text=True)
+    assert "Deck di B" in html
+    assert "Deck di A" not in html
+
+    # Nessun risultato
+    page = client.get("/play/?q=inesistente")
+    html = page.get_data(as_text=True)
+    assert page.status_code == 200
+    assert "Nessun deck pubblicato corrisponde alla ricerca." in html
+
+
+def test_gallery_ordina_per_titolo_autore_e_date(
+    client, deck_of_a, deck_of_b, author_a, author_b
+):
+    publish(deck_of_a)
+    publish(deck_of_b)
+    author_a.display_name = "Zeta"
+    author_b.display_name = "Alfa"
+    deck_of_a.title = "Bravo"
+    deck_of_a.slug = "bravo"
+    deck_of_b.title = "Alfa"
+    deck_of_b.slug = "alfa"
+    deck_of_a.created_at = datetime(2026, 1, 2, 10, 0)
+    deck_of_a.updated_at = datetime(2026, 3, 1, 10, 0)
+    deck_of_b.created_at = datetime(2026, 2, 3, 10, 0)
+    deck_of_b.updated_at = datetime(2026, 2, 20, 10, 0)
+    db.session.commit()
+
+    def positions(query):
+        html = client.get(f"/play/?{query}").get_data(as_text=True)
+        return html.index(">Bravo<"), html.index(">Alfa<")
+
+    # Titolo: crescente e decrescente
+    bravo, alfa = positions("sort=title&order=asc")
+    assert alfa < bravo
+    bravo, alfa = positions("sort=title&order=desc")
+    assert bravo < alfa
+
+    # Autore: Alfa (owner B) prima di Zeta (owner A)
+    bravo, alfa = positions("sort=owner&order=asc")
+    assert alfa < bravo
+    bravo, alfa = positions("sort=owner&order=desc")
+    assert bravo < alfa
+
+    # Data di creazione
+    bravo, alfa = positions("sort=created_at&order=asc")
+    assert bravo < alfa
+    bravo, alfa = positions("sort=created_at&order=desc")
+    assert alfa < bravo
+
+    # Ultimo aggiornamento: B aggiornato prima di A
+    bravo, alfa = positions("sort=updated_at&order=asc")
+    assert alfa < bravo
+    bravo, alfa = positions("sort=updated_at&order=desc")
+    assert bravo < alfa
+
+    # Valori non validi ricadono sui default senza errori
+    page = client.get("/play/?sort=alieno&order=strano")
+    assert page.status_code == 200
+
+
+def test_gallery_form_di_ricerca_e_ordinamento(client, deck_of_a):
+    publish(deck_of_a)
+
+    html = client.get("/play/").get_data(as_text=True)
+    for marker in (
+        'method="get"',
+        'name="q"',
+        'name="sort"',
+        'name="order"',
+        'value="title"',
+        'value="owner"',
+        'value="created_at"',
+        'value="updated_at"',
+    ):
+        assert marker in html, marker
+
+    html = client.get("/play/?q=Deck&sort=title&order=asc").get_data(as_text=True)
+    assert 'value="Deck"' in html
+    assert '<option value="title" selected>' in html
+    assert '<option value="asc" selected>' in html
 
 
 def test_player_pubblico_contiene_payload_e_import_map(client, deck_of_a):

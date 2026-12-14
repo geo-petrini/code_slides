@@ -94,7 +94,8 @@ Migrazioni con Flask-Migrate (Alembic). Alla cancellazione di slide/deck i file 
 
 ### 3.7 Pubblicazione e accesso visitatore
 - Un deck `published` è accessibile in play tramite URL pubblico `/play/<slug>`.
-- La gallery su `/play/` elenca i deck `published` con cards (titolo, descrizione, link al player). I draft non sono elencati né raggiungibili.
+- La gallery su `/play/` elenca i deck `published` con cards (titolo, descrizione, autore con link al profilo pubblico, data di creazione e ultimo aggiornamento, link al player). I draft non sono elencati né raggiungibili.
+- La gallery permette di **cercare** per titolo, autore (nome visualizzato o email) o data di creazione (`gg/mm/aaaa`, `aaaa-mm-gg`, `gg-mm-aaaa`, `gg/mm/aa`) e di **ordinare** per titolo, autore, data di creazione o ultimo aggiornamento (crescente/decrescente). Ricerca e ordinamento sono lato server via parametri GET (`q`, `sort`, `order`), con URL condivisibili e fallback ai default (`updated_at` decrescente) per valori non validi.
 - Un deck `draft` restituisce 404 ai non autori.
 - Gli asset di un deck pubblicato sono serviti ai visitatori; quelli di un deck in bozza solo all'autore.
 - Il visitatore non può modificare nulla e non vede l'area autore.
@@ -197,8 +198,8 @@ REQUISITI.md
 
 **M4, pubblicazione, gallery e player visitatore**
 - Stato draft/published, URL `/play/<slug>`, player con Magic Move, vista testo in sola lettura con copia, barra di progressione e numero slide, audio.
-- Gallery pubblica all'URL `/play/`: cards con titolo, descrizione e link `/play/<slug>` dei soli deck `published`. Niente thumbnail, filtri, ricerca o impaginazione; i deck in bozza non compaiono.
-- *Accettazione*: un visitatore anonimo guarda un deck pubblicato, copia il codice, non accede a bozze né all'area autore; dalla gallery vede solo i deck pubblicati e riesce ad aprirli.
+- Gallery pubblica all'URL `/play/`: cards con titolo, descrizione, autore, date e link `/play/<slug>` dei soli deck `published`. Ricerca (titolo, autore, data di creazione) e ordinamento (titolo, autore, data di creazione, ultimo aggiornamento; crescente/decrescente) lato server con parametri GET. Niente thumbnail né impaginazione; i deck in bozza non compaiono.
+- *Accettazione*: un visitatore anonimo guarda un deck pubblicato, copia il codice, non accede a bozze né all'area autore; dalla gallery vede solo i deck pubblicati, li cerca e li ordina e riesce ad aprirli.
 
 **M5, rifinitura**
 - Accessibilità, responsive, gestione errori, test end-to-end, README di avvio e deploy.
@@ -259,7 +260,8 @@ REQUISITI.md
 | Commento | `marked` + `DOMPurify` da esm.sh; HTML sanitizzato senza attributi né link. |
 | Anteprima | `@shikijs/magic-move` serve i soli sotto moduli `/core` e `/renderer`; highlighter singleton con grammatiche lazy. |
 | Replay anteprima | **Cambio decisione su richiesta dell'umano**: il replay dopo 1s di inattività parte solo se Loop è attivo (predefinito); con Loop disattivato l'animazione avviene una sola volta al cambio slide/modifica. **Solo editor**: il player M4 resta senza autoplay. |
-| Gallery M4 | `/play/` mostra solo i deck `published` come cards con titolo, descrizione e link `/play/<slug>`; nessuna thumbnail, ricerca, filtro o paginazione. |
+| Gallery M4 | `/play/` mostra solo i deck `published` come cards con titolo, descrizione, autore, date e link `/play/<slug>`; nessuna thumbnail né paginazione. **Aggiornata su richiesta dell'umano**: ricerca e ordinamento (vedi riga seguente). |
+| Ricerca e ordinamento gallery (decisione umana) | Form GET su `/play/` con `q`, `sort` (`title`, `owner`, `created_at`, `updated_at`) e `order` (`asc`/`desc`); nessuna route POST né modifica dei metodi della route esistente. Ricerca testuale case-insensitive su titolo, `display_name`/email dell'autore e, se `q` è una data valida, sull'intera giornata di `created_at`. Default `updated_at` decrescente; direzione predefinita crescente per titolo e autore. Valori non validi ricadono sui default. |
 | Pubblicazione | POST `/studio/decks/<id>/status` con `status` ammesso `draft`/`published`, CSRF e ownership; lo slug non cambia mai. |
 | Bozze in anteggio | L'autore può aprire le proprie bozze su `/play/<slug>` e `/play/assets/<id>`; per tutti gli altri sono 404. Stessa regola nelle due route. |
 | Player M4 | Navigazione manuale (pulsanti, frecce, swipe), copia del codice con fallback, progressione e numero slide. Nessun replay né autoplay: l'animazione avviene solo al cambio slide. L'altezza del contenitore del codice viene prenotata prima dell'animazione (con un clone nascosto a stessa larghezza/tipografia) perché Magic Move posiziona i token in assoluto: in avanti si riserva l'altezza di destinazione, indietro si mantiene il massimo tra alta corrente e di destinazione e si riduce solo a fine animazione, evitando overflow in entrambi i sensi. |

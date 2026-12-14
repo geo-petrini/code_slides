@@ -1,19 +1,70 @@
 """Area pubblica: gallery dei deck pubblicati e player visitatore (M4)."""
 
+from datetime import datetime, time, timedelta
+
 from flask import (
     Blueprint,
     abort,
     current_app,
     render_template,
+    request,
     send_from_directory,
     url_for,
 )
 from flask_login import current_user
+from sqlalchemy import and_, func, or_
 
 from ..models import Asset, Deck, Slide, User
 from ..uploads import download_headers, safe_name
 
 play_bp = Blueprint("play", __name__)
+
+# Nome pubblico dell'autore: display_name se valorizzato, altrimenti email.
+_OWNER_LABEL = func.coalesce(func.nullif(func.trim(User.display_name), ""), User.email)
+
+SORT_OPTIONS = (
+    ("title", "Titolo"),
+    ("owner", "Autore"),
+    ("created_at", "Data creazione"),
+    ("updated_at", "Ultimo aggiornamento"),
+)
+SORT_COLUMNS = {
+    "title": Deck.title,
+    "owner": _OWNER_LABEL,
+    "created_at": Deck.created_at,
+    "updated_at": Deck.updated_at,
+}
+DEFAULT_SORT = "updated_at"
+DEFAULT_ORDER = "desc"
+
+_SEARCH_DATE_FORMATS = ("%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y", "%d/%m/%y")
+
+
+def _parse_search_date(text):
+    """Riconosce una data nel testo cercato, per filtrare created_at."""
+    for fmt in _SEARCH_DATE_FORMATS:
+        try:
+            return datetime.strptime(text, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def _filter_decks(query, text):
+    """Cerca nel titolo, nel nome/email dell'autore o nella data di creazione."""
+    like = f"%{text}%"
+    filters = [
+        Deck.title.ilike(like),
+        User.display_name.ilike(like),
+        User.email.ilike(like),
+    ]
+    day = _parse_search_date(text)
+    if day:
+        start = datetime.combine(day, time.min)
+        filters.append(
+            and_(Deck.created_at >= start, Deck.created_at < start + timedelta(days=1))
+        )
+    return query.filter(or_(*filters))
 
 
 def _can_view(deck):
@@ -59,12 +110,32 @@ def home():
 
 @play_bp.route("/play/")
 def play_index():
-    decks = (
-        Deck.query.filter_by(status="published")
-        .order_by(Deck.updated_at.desc())
-        .all()
+    query = request.args.get("q", "").strip()
+
+    sort = request.args.get("sort", DEFAULT_SORT)
+    if sort not in SORT_COLUMNS:
+        sort = DEFAULT_SORT
+
+    order = request.args.get("order", "")
+    if order not in ("asc", "desc"):
+        order = "asc" if sort in ("title", "owner") else DEFAULT_ORDER
+
+    decks_query = Deck.query.join(User).filter(Deck.status == "published")
+    if query:
+        decks_query = _filter_decks(decks_query, query)
+
+    column = SORT_COLUMNS[sort]
+    direction = column.asc() if order == "asc" else column.desc()
+    decks = decks_query.order_by(direction, Deck.id.asc()).all()
+
+    return render_template(
+        "play/gallery.html",
+        decks=decks,
+        q=query,
+        sort=sort,
+        order=order,
+        sort_options=SORT_OPTIONS,
     )
-    return render_template("play/gallery.html", decks=decks)
 
 
 @play_bp.route("/play/<slug>")
