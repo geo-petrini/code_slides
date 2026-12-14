@@ -423,7 +423,7 @@ function renderAttachments() {
         return `
           <div class="preview-image-wrap">
             <img src="${url}" alt="Immagine della slide: ${name}">
-            <button type="button" class="image-zoom" data-asset-url="${url}">Ingrandisci immagine</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary image-zoom" data-asset-url="${url}">Ingrandisci immagine</button>
           </div>`;
       }
       if (assetDisplay(asset) === "audio") {
