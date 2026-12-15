@@ -45,8 +45,8 @@
               <p class="card-text">{{ deck.description }}</p>
               <p class="card-text small text-muted mb-3">
                 <a href="{{ url_for('play.public_profile', user_id=deck.owner_id) }}">{{ deck.owner.display_label }}</a>
-                · creato il {{ deck.created_at.strftime('%d/%m/%Y') }}
-                · aggiornato il {{ deck.updated_at.strftime('%d/%m/%Y') }}
+                · creato il {{ deck.created_at.strftime('%d.%m.%Y') }}
+                · aggiornato il {{ deck.updated_at.strftime('%d.%m.%Y') }}
               </p>
               <a class="btn btn-sm btn-primary mt-auto" href="{{ url_for('play.play_deck', slug=deck.slug) }}">Guarda il deck</a>
             </div>

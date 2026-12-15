@@ -3,7 +3,7 @@
 {% block content %}
 <h1 class="h3 mb-1">{{ user.display_label }}</h1>
 <p class="text-muted">{{ user.bio or 'Nessuna biografia.' }}</p>
-<p class="small text-muted">Membro dal {{ user.created_at.strftime('%d/%m/%Y') if user.created_at else '—' }}</p>
+<p class="small text-muted">Membro dal {{ user.created_at.strftime('%d.%m.%Y') if user.created_at else '—' }}</p>
 
 <h2 class="h5 mt-4 mb-3">Deck pubblicati ({{ decks|length }})</h2>
 {% if decks %}

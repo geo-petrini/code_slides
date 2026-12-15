@@ -11,7 +11,7 @@
         <dl class="row mb-0 small">
           <dt class="col-sm-4">Email</dt><dd class="col-sm-8">{{ user.email }}</dd>
           <dt class="col-sm-4">Ruolo</dt><dd class="col-sm-8">{{ user.role }}</dd>
-          <dt class="col-sm-4">Membro dal</dt><dd class="col-sm-8">{{ user.created_at.strftime('%d/%m/%Y') if user.created_at else '—' }}</dd>
+          <dt class="col-sm-4">Membro dal</dt><dd class="col-sm-8">{{ user.created_at.strftime('%d.%m.%Y') if user.created_at else '—' }}</dd>
           <dt class="col-sm-4">Deck pubblicati</dt><dd class="col-sm-8">{{ published }}</dd>
         </dl>
         <a class="btn btn-sm btn-outline-secondary mt-3" href="{{ url_for('play.public_profile', user_id=user.id) }}">Vedi profilo pubblico</a>
