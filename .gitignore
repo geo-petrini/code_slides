@@ -23,3 +23,8 @@ build/
 # Editor / OS
 .DS_Store
 *.swp
+
+# Documenti
+*.txt
+*.code-workspace
+*.url
