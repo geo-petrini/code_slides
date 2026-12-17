@@ -4,9 +4,15 @@ const player = document.querySelector(".player[data-theme]");
 const slides = JSON.parse(document.getElementById("slides-data").textContent);
 const deckTheme = player.dataset.theme || "github-dark";
 
+const prefsApi = window.codeSlidesPlayerPrefs;
+const fallbackPlayerPrefs = { scale: "100", width: "standard" };
+let playerPrefs = prefsApi ? prefsApi.read() : { ...fallbackPlayerPrefs };
+
 const titleEl = document.getElementById("player-slide-title");
 const counterEl = document.getElementById("player-counter");
 const slideSlider = document.getElementById("player-slide-slider");
+const readingScaleField = document.getElementById("player-reading-scale");
+const playerWidthField = document.getElementById("player-width");
 const codeEl = document.getElementById("player-code");
 
 // Durante l'animazione Magic Move i token sono posizionati in assoluto: il
@@ -61,6 +67,23 @@ let markedLib = null;
 let purifyLib = null;
 
 document.body.dataset.theme = deckTheme;
+
+function syncPlayerPrefsControls() {
+  if (readingScaleField) readingScaleField.value = playerPrefs.scale;
+  if (playerWidthField) playerWidthField.value = playerPrefs.width;
+}
+
+function setPlayerPrefs(next) {
+  playerPrefs = prefsApi ? prefsApi.normalize(next) : { ...playerPrefs, ...next };
+  if (prefsApi) {
+    prefsApi.apply(playerPrefs);
+    prefsApi.save(playerPrefs);
+  } else {
+    document.documentElement.dataset.playerScale = playerPrefs.scale;
+    document.documentElement.dataset.playerWidth = playerPrefs.width;
+  }
+  syncPlayerPrefsControls();
+}
 
 function currentSlide() {
   return slides[currentIndex] || null;
@@ -373,6 +396,17 @@ prevButton.addEventListener("click", () => go(-1));
 nextButton.addEventListener("click", () => go(1));
 copyButton.addEventListener("click", copyCode);
 
+if (readingScaleField) {
+  readingScaleField.addEventListener("change", () => {
+    setPlayerPrefs({ ...playerPrefs, scale: readingScaleField.value });
+  });
+}
+if (playerWidthField) {
+  playerWidthField.addEventListener("change", () => {
+    setPlayerPrefs({ ...playerPrefs, width: playerWidthField.value });
+  });
+}
+
 // I salti dallo slider sono istantanei: il Magic Move resta riservato ai
 // passi singoli fatti con bottoni, frecce o swipe.
 slideSlider.addEventListener("input", (event) => {
@@ -441,6 +475,7 @@ imageModal.addEventListener("click", (event) => {
 
 loadChapterState();
 renderChapters();
+syncPlayerPrefsControls();
 if (slides.length === 0) {
   chaptersOpen = false;
   chaptersTab.disabled = true;

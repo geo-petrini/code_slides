@@ -28,6 +28,26 @@
 .navbar-brand.brand-chip:hover,
 .navbar-brand.brand-chip:focus { color: #fff; background: #343a40; }
 
+/* I nostri navbar usano .nav-link fuori da .navbar-nav: annulla padding e
+   bordi da tab di Bootswatch Slate, così i link restano compatti in ogni tema. */
+.navbar .nav-link {
+  padding: .5rem .75rem;
+  border: 0;
+}
+
+/* Navbar collassata: brand compatto; ingranaggio e utente estesi con testo
+   ed email, a tutta larghezza come gli altri bottoni del menu. */
+@media (max-width: 991.98px) {
+  .navbar .navbar-brand.brand-chip { margin-right: 0; }
+  .navbar #userMenu { width: 100%; }
+  .navbar #userMenu > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 /* Esempio statico nella home: fondo scuro fissato, come nell'editor. */
 .home-code {
   background: #212529;

@@ -7,6 +7,7 @@
   background: #0d1117;
   color: #c9d1d9;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: calc(1rem * var(--player-reading-scale));
 }
 .player-code.shiki-magic-move-container { white-space: pre-wrap; }
 .player-code-measure {
@@ -70,8 +71,31 @@
 .image-modal-close { position: absolute; top: .4rem; right: .4rem; }
 
 /* Capitoli: pannello flottante, agganciabile a sinistra del codice. */
-.player { --chapters-width: 18rem; }
+.player { --chapters-width: 18rem; --player-reading-scale: 1; }
+html[data-player-scale="80"] .player { --player-reading-scale: .8; }
+html[data-player-scale="90"] .player { --player-reading-scale: .9; }
+html[data-player-scale="100"] .player { --player-reading-scale: 1; }
+html[data-player-scale="110"] .player { --player-reading-scale: 1.1; }
+html[data-player-scale="125"] .player { --player-reading-scale: 1.25; }
+html[data-player-scale="150"] .player { --player-reading-scale: 1.5; }
+html[data-player-scale="175"] .player { --player-reading-scale: 1.75; }
+html[data-player-scale="200"] .player { --player-reading-scale: 2; }
 body.chapters-pinned .player { padding-left: var(--chapters-width); }
+
+/* Il commento parte da .875rem come la classe Bootstrap "small"; le
+   intestazioni restano alle proporzioni attuali ma seguono la scala. */
+.player .comment-preview { font-size: calc(.875rem * var(--player-reading-scale)); }
+.player .comment-preview h1 { font-size: 2.857142857em; }
+.player .comment-preview h2 { font-size: 2.285714286em; }
+.player .comment-preview h3 { font-size: 2em; }
+
+/* Larghezza del player: i preset valgono solo da desktop in su. */
+@media (min-width: 992px) {
+  html[data-player-width="wide"] .player-main.container {
+    max-width: min(calc(100% - 2rem), 1920px);
+  }
+  html[data-player-width="full"] .player-main.container { max-width: 100%; }
+}
 
 .chapters-tab {
   position: fixed;

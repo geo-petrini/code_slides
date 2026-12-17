@@ -418,16 +418,42 @@ def test_navbar_ordine_hamburger_e_dropdown_utente():
     assert 'id="mainNavbar"' in base
     assert 'bootstrap.bundle.min.js' in base
     assert 'integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"' in base
+    assert 'class="modal fade" id="ui-settings-modal"' in base
+    assert 'data-bs-dismiss="modal" aria-label="Chiudi"' in base
+    assert 'class="navbar-toggler ms-auto"' in base
+    assert (
+        '<a class="btn btn-sm btn-outline-primary" href="{{ url_for(\'auth.login\') }}">Accedi</a>'
+        in base
+    )
+    assert (
+        '<a class="btn btn-sm btn-outline-primary" href="{{ url_for(\'auth.register\') }}">Registrati</a>'
+        in base
+    )
 
     order = [
         base.index("navbar-brand brand-chip"),
+        base.index('class="navbar-toggler ms-auto"'),
+        base.index('id="mainNavbar"'),
         base.index(">Gallery</a>"),
         base.index(">Studio</a>"),
         base.index("{% block nav_extra %}"),
-        base.index('id="ui-theme-select"'),
+        base.index('id="ui-settings-button"'),
         base.index('id="userMenu"'),
+        base.index("</nav>"),
+        base.index("</main>"),
+        base.index('id="ui-settings-modal"'),
+        base.index('id="ui-theme-select"'),
     ]
     assert order == sorted(order)
+    assert base.index('id="ui-theme-select"') > base.index('data-bs-dismiss="modal"')
+
+    # Brand sempre fuori dal collapse; su desktop ingranaggio solo icona e
+    # utente con email; nel menu collassato entrambi estesi con testo.
+    collapse = base.split('id="mainNavbar"', 1)[1].split("</nav>", 1)[0]
+    assert "navbar-brand" not in collapse
+    assert '<span class="d-lg-none">Impostazioni UI</span>' in collapse
+    assert '<span>{{ current_user.email }}</span>' in collapse
+    assert "d-none d-lg-inline" not in base
 
     assert "url_for('studio.profile')" in base
     assert 'class="dropdown-item" href="{{ url_for(\'studio.profile\') }}">Profilo</a>' in base
@@ -435,6 +461,13 @@ def test_navbar_ordine_hamburger_e_dropdown_utente():
     assert ".navbar-brand.brand-chip {" in css
     assert "background: #212529;" in css
     assert "color: #fff;" in css
+    assert "@media (max-width: 991.98px)" in css
+    assert ".navbar .navbar-brand.brand-chip { margin-right: 0; }" in css
+    assert ".navbar #userMenu { width: 100%; }" in css
+    assert ".navbar #userMenu > span {" in css
+    assert ".navbar .nav-link {" in css
+    assert "padding: .5rem .75rem;" in css
+    assert "border: 0;" in css
 
 
 def test_pagina_profilo_minima(client, author_a):

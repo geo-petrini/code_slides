@@ -41,15 +41,15 @@
 </head>
 <body class="{% block body_class %}{% endblock %}">
   <nav class="navbar navbar-expand-lg px-3 py-2 border-bottom">
-    <div class="container-fluid flex-nowrap gap-2">
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+    <div class="container-fluid flex-wrap flex-lg-nowrap gap-2">
+      <a class="navbar-brand brand-chip mb-0" href="{{ url_for('play.home') }}">Code Slides</a>
+      <button class="navbar-toggler ms-auto" type="button" data-bs-toggle="collapse"
               data-bs-target="#mainNavbar" aria-controls="mainNavbar"
               aria-expanded="false" aria-label="Apri la navigazione">
         <span class="navbar-toggler-icon"></span>
       </button>
       <div class="collapse navbar-collapse" id="mainNavbar">
         <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-2 gap-lg-3 w-100">
-          <a class="navbar-brand brand-chip mb-0" href="{{ url_for('play.home') }}">Code Slides</a>
           <a class="nav-link" href="{{ url_for('play.play_index') }}">Gallery</a>
           {% if current_user.is_authenticated %}
             <a class="nav-link" href="{{ url_for('studio.index') }}">Studio</a>
@@ -57,21 +57,20 @@
           {% endif %}
 
           <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-2 gap-lg-3 ms-lg-auto mt-2 mt-lg-0">
-            <div class="d-flex align-items-center gap-1">
-              <label class="form-label small mb-0" for="ui-theme-select">Tema UI</label>
-              <select id="ui-theme-select" class="form-select form-select-sm" style="width: auto" aria-label="Tema dell'interfaccia">
-                <option value="default">Chiaro</option>
-                <option value="slate">Slate</option>
-                <option value="solar">Solar</option>
-              </select>
-            </div>
+            <button type="button" id="ui-settings-button"
+                    class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1"
+                    data-bs-toggle="modal" data-bs-target="#ui-settings-modal"
+                    aria-label="Impostazioni dell'interfaccia" title="Impostazioni interfaccia">
+              <i class="bi bi-gear-fill"></i>
+              <span class="d-lg-none">Impostazioni UI</span>
+            </button>
             {% if current_user.is_authenticated %}
               <div class="dropdown">
                 <button class="btn btn-sm btn-outline-secondary dropdown-toggle d-flex align-items-center gap-2"
                         type="button" id="userMenu" data-bs-toggle="dropdown"
                         aria-expanded="false" aria-label="Menu utente">
                   <i class="bi bi-person" aria-hidden="true"></i>
-                  <span class="d-none d-lg-inline">{{ current_user.email }}</span>
+                  <span>{{ current_user.email }}</span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-lg-end" aria-labelledby="userMenu">
                   <li><a class="dropdown-item" href="{{ url_for('studio.profile') }}">Profilo</a></li>
@@ -88,7 +87,7 @@
                 </ul>
               </div>
             {% else %}
-              <a class="nav-link" href="{{ url_for('auth.login') }}">Accedi</a>
+              <a class="btn btn-sm btn-outline-primary" href="{{ url_for('auth.login') }}">Accedi</a>
               <a class="btn btn-sm btn-outline-primary" href="{{ url_for('auth.register') }}">Registrati</a>
             {% endif %}
           </div>
@@ -106,6 +105,51 @@
   <main class="{% block main_class %}container py-3{% endblock %}">
     {% block content %}{% endblock %}
   </main>
+
+  <div class="modal fade" id="ui-settings-modal" tabindex="-1" aria-labelledby="ui-settings-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="ui-settings-modal-title">Impostazioni interfaccia</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"></button>
+        </div>
+        <div class="modal-body d-flex flex-column gap-3">
+          <div>
+            <label class="form-label small mb-1" for="ui-theme-select">Tema</label>
+            <select id="ui-theme-select" class="form-select form-select-sm" aria-label="Tema dell'interfaccia">
+              <option value="default">Chiaro</option>
+              <option value="slate">Slate</option>
+              <option value="solar">Solar</option>
+            </select>
+          </div>
+          {% if request.endpoint == "play.play_deck" %}
+          <div>
+            <label class="form-label small mb-1" for="player-reading-scale">Dimensione testo</label>
+            <select id="player-reading-scale" class="form-select form-select-sm" aria-label="Dimensione del testo">
+              <option value="80">80%</option>
+              <option value="90">90%</option>
+              <option value="100">100%</option>
+              <option value="110">110%</option>
+              <option value="125">125%</option>
+              <option value="150">150%</option>
+              <option value="175">175%</option>
+              <option value="200">200%</option>
+            </select>
+          </div>
+          <div class="d-none d-lg-block">
+            <label class="form-label small mb-1" for="player-width">Larghezza</label>
+            <select id="player-width" class="form-select form-select-sm" aria-label="Larghezza del contenuto">
+              <option value="standard">Standard</option>
+              <option value="wide">Larga</option>
+              <option value="full">Piena</option>
+            </select>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
   {% block scripts %}{% endblock %}
 </body>

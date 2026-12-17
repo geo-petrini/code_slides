@@ -4,6 +4,7 @@
 {% block main_class %}container py-3 player-main{% endblock %}
 
 {% block head %}
+<script src="{{ url_for('static', filename='player-prefs.js') }}"></script>
 <link rel="stylesheet" href="{{ url_for('static', filename='player.css') }}">
 <link rel="stylesheet" href="https://esm.sh/@shikijs/magic-move@4.6.0/style.css">
 {% include "_importmap.html" %}

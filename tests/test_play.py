@@ -258,6 +258,66 @@ def test_player_usa_slider_per_saltare_alle_slide(client, deck_of_a):
     assert "min-width: 0" in css
 
 
+def test_player_ha_preferenze_di_lettura_e_larghezza(client, deck_of_a):
+    publish(deck_of_a)
+
+    html = client.get("/play/deck-di-a").get_data(as_text=True)
+    assert html.index("player-prefs.js") < html.index("player.css")
+    for marker in (
+        'id="ui-settings-button"',
+        'data-bs-toggle="modal"',
+        'data-bs-target="#ui-settings-modal"',
+        '<i class="bi bi-gear-fill"></i>',
+        'id="ui-settings-modal"',
+        'class="btn-close" data-bs-dismiss="modal"',
+        'id="ui-theme-select"',
+        'id="player-reading-scale"',
+        'for="player-reading-scale"',
+        'id="player-width"',
+        'for="player-width"',
+        '<option value="80">80%</option>',
+        '<option value="100">100%</option>',
+        '<option value="200">200%</option>',
+        '<option value="standard">Standard</option>',
+        '<option value="wide">Larga</option>',
+        '<option value="full">Piena</option>',
+        'class="d-none d-lg-block"',
+    ):
+        assert marker in html
+    header = html.split("<header", 1)[1].split("</header>", 1)[0]
+    assert 'id="player-reading-scale"' not in header
+    assert 'id="player-width"' not in header
+
+    root = Path(__file__).resolve().parents[1]
+    static = root / "app" / "static"
+    prefs = (static / "player-prefs.js").read_text(encoding="utf-8")
+    code = (static / "player.js").read_text(encoding="utf-8")
+    css = (static / "player.css").read_text(encoding="utf-8")
+
+    assert 'const storageKey = "code-slides-player-prefs";' in prefs
+    assert "document.documentElement.dataset.playerScale" in prefs
+    assert "document.documentElement.dataset.playerWidth" in prefs
+    assert "localStorage.setItem(storageKey" in prefs
+    assert "font-size: calc(1rem * var(--player-reading-scale));" in css
+    assert "font-size: calc(.875rem * var(--player-reading-scale));" in css
+    assert 'html[data-player-scale="200"] .player { --player-reading-scale: 2; }' in css
+    assert 'html[data-player-width="wide"] .player-main.container' in css
+    assert 'html[data-player-width="full"] .player-main.container { max-width: 100%; }' in css
+    assert 'readingScaleField.addEventListener("change"' in code
+    assert 'playerWidthField.addEventListener("change"' in code
+    assert "prefsApi.save(playerPrefs)" in code
+
+
+def test_modal_impostazioni_ui_fuori_dal_player_mostra_solo_tema(client):
+    html = client.get("/").get_data(as_text=True)
+
+    assert 'id="ui-settings-button"' in html
+    assert 'id="ui-settings-modal"' in html
+    assert 'id="ui-theme-select"' in html
+    assert 'id="player-reading-scale"' not in html
+    assert 'id="player-width"' not in html
+
+
 def test_player_senza_slide_disabilita_lo_slider(client, deck_of_a):
     publish(deck_of_a)
 
