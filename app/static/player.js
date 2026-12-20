@@ -192,6 +192,19 @@ function slideSnapshot(slide) {
   return { code: slide?.code || "", language: slide?.language || "python" };
 }
 
+// Una slide senza codice (solo spazi/newline compresi) mostra solo commento e
+// allegati: il riquadro del codice e il tasto Copia codice restano nascosti.
+function hasCode(snapshot) {
+  return Boolean(snapshot && (snapshot.code || "").trim());
+}
+
+function updateCodeVisibility(snapshot) {
+  const visible = hasCode(snapshot);
+  codeEl.hidden = !visible;
+  copyButton.hidden = !visible;
+  if (!visible) copyStatus.textContent = "";
+}
+
 function assetDisplay(asset) {
   if (asset.display) return asset.display;
   if ((asset.mime || "").startsWith("image/")) return "image";
@@ -258,6 +271,10 @@ async function keyedTokens(snapshot) {
 
 async function previewChange(from, to, animate) {
   if (!highlighter || !renderer || !to) return;
+  if (!hasCode(to)) {
+    codeEl.style.removeProperty("height");
+    return;
+  }
   const fromTokens = await keyedTokens(from || { code: "", language: "python" });
   const toTokens = await keyedTokens(to);
   reserveCodeHeight(to, animate);
@@ -362,9 +379,11 @@ function showSlide(index, animate = true) {
   copyStatus.textContent = "";
   highlightChapter(index);
 
+  const snapshot = slideSnapshot(slide);
+  updateCodeVisibility(snapshot);
   renderComment(slide.comment || "");
   renderAttachments(slide);
-  requestPreview(previous, slideSnapshot(slide), animate);
+  requestPreview(previous, snapshot, animate);
 }
 
 function go(delta) {

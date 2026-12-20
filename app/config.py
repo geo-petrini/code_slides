@@ -36,6 +36,10 @@ class Config:
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     WTF_CSRF_ENABLED = True
+    # I token restano validi per l'intera sessione: con il default di Flask-WTF
+    # (3600s) l'autosave dell'editor falliva con "CSRF token has expired" se la
+    # pagina restava aperta senza modifiche per più di un'ora.
+    WTF_CSRF_TIME_LIMIT = None
 
     # Allegati M3: cartella e limiti configurabili da .env.
     UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER") or str(

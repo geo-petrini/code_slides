@@ -307,6 +307,7 @@ const view = new EditorView({
           const slide = activeSlide();
           if (slide) slide.code = code;
           transitionTo = { code, language: languageField.value };
+          updatePreviewCodeVisibility(transitionTo);
           queueSlideSave({ code });
           resetPreviewTimers();
         }
@@ -322,6 +323,16 @@ function activeSlide() {
 function slideSnapshot(slide) {
   if (!slide) return { code: "", language: "python" };
   return { code: slide.code || "", language: slide.language || "python" };
+}
+
+// Una slide senza codice (solo spazi/newline compresi) mostra solo commento e
+// allegati: il riquadro del codice non deve occupare spazio nell'anteprima.
+function hasCode(snapshot) {
+  return Boolean(snapshot && (snapshot.code || "").trim());
+}
+
+function updatePreviewCodeVisibility(snapshot) {
+  previewCodeEl.hidden = !hasCode(snapshot);
 }
 
 function escapeHtml(value) {
@@ -492,6 +503,10 @@ async function keyedTokens(snapshot) {
 
 async function previewChange(from, to, animate) {
   if (!highlighter || !renderer || !to) return;
+  if (!hasCode(to)) {
+    previewCodeEl.style.removeProperty("height");
+    return;
+  }
   const fromTokens = await keyedTokens(from || { code: "", language: "python" });
   const toTokens = await keyedTokens(to);
   reservePreviewHeight(from, to, animate);
@@ -529,19 +544,24 @@ function stopPreviewTimers() {
 }
 
 function startReplay() {
-  if (!transitionTo) return;
+  if (!transitionTo || !hasCode(transitionTo)) return;
   const run = () => requestPreview(transitionFrom, transitionTo, true);
   run();
   if (loopToggle.checked) loopTimer = setInterval(run, 1600);
 }
 
 function scheduleReplay() {
+  if (!hasCode(transitionTo)) return;
   if (loopToggle.checked) previewTimer = setTimeout(startReplay, 1000);
 }
 
 function resetPreviewTimers() {
   stopPreviewTimers();
-  if (!transitionTo) return;
+  updatePreviewCodeVisibility(transitionTo);
+  if (!transitionTo || !hasCode(transitionTo)) {
+    previewCodeEl.style.removeProperty("height");
+    return;
+  }
   // Il codice digitato deve comparire subito; il replay arriva dopo 1s solo con Loop.
   requestPreview(null, transitionTo, false);
   scheduleReplay();
@@ -594,6 +614,7 @@ function showSlide(slideId) {
 
   transitionFrom = previous;
   transitionTo = slideSnapshot(slide);
+  updatePreviewCodeVisibility(transitionTo);
   stopPreviewTimers();
   requestPreview(previous, transitionTo, true);
   scheduleReplay();
@@ -742,6 +763,7 @@ languageField.addEventListener("change", () => {
   const slide = activeSlide();
   if (slide) slide.language = languageField.value;
   transitionTo = { code: view.state.doc.toString(), language: languageField.value };
+  updatePreviewCodeVisibility(transitionTo);
   queueSlideSave({ language: languageField.value });
   applyLanguage(languageField.value);
   resetPreviewTimers();

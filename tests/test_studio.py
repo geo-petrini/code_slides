@@ -408,6 +408,48 @@ def test_csrf_su_patch_senza_token(csrf_client):
     assert csrf_client.patch("/studio/slides/1", json={"code": "x"}).status_code == 400
 
 
+def test_token_csrf_resta_valido_dopo_un_ora(csrf_client, monkeypatch):
+    """Il token della pagina Studio non scade dopo un'ora di inattività."""
+    import re
+    import time
+
+    from app.models import User
+
+    user = User(email="a@example.com")
+    user.set_password("password-a")
+    db.session.add(user)
+    db.session.commit()
+    deck = Deck(owner_id=user.id, title="Deck", slug="deck")
+    db.session.add(deck)
+    db.session.commit()
+    slide = Slide(deck_id=deck.id, position=1, code="print(1)")
+    db.session.add(slide)
+    db.session.commit()
+
+    with csrf_client.session_transaction() as sess:
+        sess["_user_id"] = str(user.id)
+        sess["_fresh"] = True
+
+    page = csrf_client.get(f"/studio/decks/{deck.id}")
+    assert page.status_code == 200
+    token = re.search(
+        r'data-csrf-token="([^"]+)"', page.get_data(as_text=True)
+    ).group(1)
+
+    # Simula il salvataggio due ore dopo l'apertura della pagina: il token
+    # firmato ha più di un'ora e con il limite predefinito verrebbe rifiutato.
+    real_time = time.time
+    with monkeypatch.context() as patch:
+        patch.setattr(time, "time", lambda: real_time() + 7200)
+        response = csrf_client.patch(
+            f"/studio/slides/{slide.id}",
+            json={"code": "print(2)"},
+            headers={"X-CSRFToken": token},
+        )
+    assert response.status_code == 200
+    assert response.get_json()["code"] == "print(2)"
+
+
 def test_navbar_ordine_hamburger_e_dropdown_utente():
     root = Path(__file__).resolve().parents[1]
     base = (root / "app" / "templates" / "base.html").read_text(encoding="utf-8")
@@ -479,3 +521,38 @@ def test_pagina_profilo_minima(client, author_a):
     assert b"Profilo" in page.data
     assert b"a@example.com" in page.data
     assert b"Torna ai deck" in page.data
+
+
+def test_anteprima_nasconde_il_codice_se_la_slide_non_ne_ha(client, deck_of_a):
+    import re
+
+    login(client)
+    slide = Slide(
+        deck_id=deck_of_a.id,
+        position=1,
+        title="Introduzione",
+        code="",
+        comment="Solo commento",
+    )
+    db.session.add(slide)
+    db.session.commit()
+
+    page = client.get(f"/studio/decks/{deck_of_a.id}")
+    preview = re.search(rb'<div id="preview-code"[^>]*>', page.data)
+    assert preview is not None
+    assert b" hidden" in preview.group(0)
+
+    slide.code = "print(1)"
+    db.session.commit()
+    page = client.get(f"/studio/decks/{deck_of_a.id}")
+    preview = re.search(rb'<div id="preview-code"[^>]*>', page.data)
+    assert preview is not None
+    assert b" hidden" not in preview.group(0)
+
+    root = Path(__file__).resolve().parents[1]
+    js = (root / "app" / "static" / "editor.js").read_text(encoding="utf-8")
+    css = (root / "app" / "static" / "editor.css").read_text(encoding="utf-8")
+    assert "function hasCode(snapshot)" in js
+    assert "previewCodeEl.hidden = !hasCode(snapshot)" in js
+    assert "if (!hasCode(to))" in js
+    assert ".preview-code[hidden] { display: none !important; }" in css

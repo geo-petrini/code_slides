@@ -487,3 +487,36 @@ def test_player_prenota_altezza_del_codice_prima_dell_animazione():
     assert code.index("reserveCodeHeight(to, animate)") < code.index("renderer.render(synced.to)")
     assert "Math.max(currentHeight, targetHeight)" in code
     assert 'codeEl.style.removeProperty("height")' in code
+
+
+def test_player_nasconde_codice_e_copia_se_la_slide_non_ha_codice(
+    client, deck_of_a
+):
+    login(client)
+    slide = new_slide(client, deck_of_a.id)
+    client.patch(
+        f"/studio/slides/{slide['id']}",
+        json={"title": "Conclusione", "code": "", "comment": "Grazie!"},
+    )
+    publish(deck_of_a)
+
+    page = client.get("/play/deck-di-a")
+    code_tag = re.search(rb'<div id="player-code"[^>]*>', page.data)
+    copy_tag = re.search(rb'<button[^>]*id="player-copy"[^>]*>', page.data)
+    assert code_tag is not None and b" hidden" in code_tag.group(0)
+    assert copy_tag is not None and b" hidden" in copy_tag.group(0)
+
+    client.patch(f"/studio/slides/{slide['id']}", json={"code": "print(1)"})
+    page = client.get("/play/deck-di-a")
+    code_tag = re.search(rb'<div id="player-code"[^>]*>', page.data)
+    copy_tag = re.search(rb'<button[^>]*id="player-copy"[^>]*>', page.data)
+    assert code_tag is not None and b" hidden" not in code_tag.group(0)
+    assert copy_tag is not None and b" hidden" not in copy_tag.group(0)
+
+    root = Path(__file__).resolve().parents[1]
+    code = (root / "app" / "static" / "player.js").read_text(encoding="utf-8")
+    css = (root / "app" / "static" / "player.css").read_text(encoding="utf-8")
+    assert "function hasCode(snapshot)" in code
+    assert "copyButton.hidden = !visible" in code
+    assert "if (!hasCode(to))" in code
+    assert ".player-code[hidden], #player-copy[hidden] { display: none !important; }" in css

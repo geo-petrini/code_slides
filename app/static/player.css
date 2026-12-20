@@ -10,6 +10,7 @@
   font-size: calc(1rem * var(--player-reading-scale));
 }
 .player-code.shiki-magic-move-container { white-space: pre-wrap; }
+.player-code[hidden], #player-copy[hidden] { display: none !important; }
 .player-code-measure {
   position: absolute;
   left: -9999px;

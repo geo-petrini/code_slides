@@ -66,6 +66,8 @@ body.is-resizing { user-select: none; }
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .preview-code.shiki-magic-move-container { white-space: pre-wrap; }
+.preview-code[hidden] { display: none !important; }
+.preview-code[hidden] + .comment-preview { border-top: 0; }
 .preview-code-measure {
   position: absolute;
   left: -9999px;

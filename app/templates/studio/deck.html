@@ -112,7 +112,8 @@
         <h2 class="h6 mb-0">Anteprima</h2>
         <label class="form-check-label small mb-0"><input type="checkbox" id="preview-loop" class="form-check-input" checked> Loop</label>
       </div>
-      <div id="preview-code" class="preview-code shiki-magic-move-container" aria-label="Codice animato"></div>
+      {% set first_has_code = deck.slides and deck.slides[0].code|trim %}
+      <div id="preview-code" class="preview-code shiki-magic-move-container" aria-label="Codice animato"{% if not first_has_code %} hidden{% endif %}></div>
       <div id="comment-preview" class="comment-preview small p-2 border-top" aria-label="Anteprima del commento"></div>
       <div id="preview-assets" class="preview-assets" aria-label="Allegati della slide"></div>
       <div class="theme-control d-flex align-items-center gap-2 border-top p-2">

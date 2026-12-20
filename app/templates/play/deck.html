@@ -31,12 +31,13 @@
     </div>
   </header>
 
-  <div id="player-code" class="player-code shiki-magic-move-container border rounded" aria-label="Codice animato"></div>
+  {% set first_has_code = slides_payload and slides_payload[0].code|trim %}
+  <div id="player-code" class="player-code shiki-magic-move-container border rounded" aria-label="Codice animato"{% if slides_payload and not first_has_code %} hidden{% endif %}></div>
 
   <div class="d-flex flex-wrap align-items-center gap-2 my-3">
     <button type="button" id="player-prev" class="btn btn-sm btn-outline-secondary" aria-label="Slide precedente">← Indietro</button>
     <button type="button" id="player-next" class="btn btn-sm btn-outline-secondary" aria-label="Slide successiva">Avanti →</button>
-    <button type="button" id="player-copy" class="btn btn-sm btn-outline-secondary">Copia codice</button>
+    <button type="button" id="player-copy" class="btn btn-sm btn-outline-secondary"{% if slides_payload and not first_has_code %} hidden{% endif %}>Copia codice</button>
     <span id="player-copy-status" class="text-muted small" role="status" aria-live="polite"></span>
   </div>
 
